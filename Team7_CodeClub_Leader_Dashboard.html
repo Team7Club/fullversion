@@ -1,0 +1,2047 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Code Club — Leader Dashboard</title>
+<script>
+(function(){
+  try{
+    var k='cc_uid',v=localStorage.getItem(k);
+    if(!v||v.indexOf('?')!==-1||v.length<5){v='U'+(Math.floor(Math.random()*9000)+1000);localStorage.setItem(k,v);}
+    window._CC_UID=v;
+  }catch(e){window._CC_UID='U'+(Math.floor(Math.random()*9000)+1000);}
+})();
+</script>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --red:#C7053D;--red-l:#FCEEF3;--red-d:#9A0230;
+  --grn:#8CC04B;--grn-l:#EEF7E1;--grn-d:#5E8A27;
+  --slate:#1A1A1A;--slm:#333;--muted:#64748B;
+  --border:#E8E0E3;--bg:#FDF9FA;--white:#fff;
+  --amber:#D97706;--amber-l:#FEF3C7;
+  --blue:#2563EB;--blue-l:#DBEAFE;
+  --red-e:#DC2626;--red-el:#FEE2E2;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--slate);min-height:100vh}
+button{font-family:'DM Sans',sans-serif;cursor:pointer}
+
+/* Screens */
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+#s-dashboard,#s-messaging,#s-history,#s-kits,#s-teaching,#s-calendar,#s-support,#s-common{flex-direction:row}
+#s-flow{flex-direction:column;background:var(--bg)}
+
+/* Sidebar */
+.sidebar{width:220px;background:var(--white);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:0 0 20px;flex-shrink:0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-logo{padding:18px 16px 14px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px}
+.logo-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,var(--red),var(--grn));display:flex;align-items:center;justify-content:center;flex-shrink:0}
+nav{flex:1;padding:10px}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:8px;margin-bottom:2px;color:var(--muted);cursor:pointer;font-size:13px;font-weight:400;border:none;background:none;width:100%;text-align:left;transition:all .15s}
+.nav-btn.active{background:var(--red-l);color:var(--red);font-weight:600}
+.nav-btn:hover:not(.active){background:var(--bg);color:var(--slate)}
+.nav-badge{margin-left:auto;background:var(--red);color:white;font-size:10px;font-weight:700;padding:1px 7px;border-radius:99px}
+.sidebar-tip{margin:0 10px 10px;background:linear-gradient(135deg,var(--red-l),var(--grn-l));border-radius:10px;padding:12px 14px}
+
+/* Main */
+.main{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.topbar{height:56px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 24px;position:sticky;top:0;z-index:10;flex-shrink:0}
+.av{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,var(--red),var(--grn));display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:700;flex-shrink:0}
+.content{padding:24px 24px 60px;flex:1}
+.lang-sel{font-size:12px;border:1px solid var(--border);border-radius:7px;padding:4px 8px;color:var(--slm);background:var(--bg);cursor:pointer;font-family:'DM Sans',sans-serif}
+
+/* Cards */
+.card{background:var(--white);border-radius:14px;border:1px solid var(--border);padding:20px 22px}
+.banner{background:linear-gradient(135deg,var(--red-d),var(--red) 50%,var(--grn-d));border-radius:16px;padding:24px 28px;color:white;margin-bottom:20px}
+.banner .ey{font-size:10px;font-weight:700;letter-spacing:.08em;opacity:.8;margin-bottom:6px}
+.banner h1{font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:8px;line-height:1.25}
+.banner p{font-size:13px;opacity:.88;line-height:1.6}
+
+/* Buttons */
+.btn-r{padding:9px 18px;background:var(--red);color:white;border:none;border-radius:8px;font-size:13px;font-weight:600}
+.btn-o{padding:9px 18px;background:white;color:var(--red);border:1.5px solid var(--red);border-radius:8px;font-size:13px;font-weight:600}
+.btn-g{padding:9px 16px;background:var(--grn-l);color:var(--grn-d);border:1.5px solid var(--grn);border-radius:8px;font-size:13px;font-weight:600}
+
+/* Kit card */
+.kit-card{border:1.5px solid var(--border);border-radius:12px;padding:16px;background:var(--bg)}
+.kit-time{display:inline-flex;align-items:center;gap:4px;font-size:10px;font-weight:600;color:var(--muted);background:white;border:1px solid var(--border);border-radius:6px;padding:2px 8px;margin-bottom:8px}
+
+/* Phone */
+.phone{max-width:300px;margin:0 auto;background:#1C1C1E;border-radius:44px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.3)}
+.sms-screen{background:#F0F0F0;border-radius:32px;overflow:hidden}
+.wa-screen{background:#E5DDD5;border-radius:32px;overflow:hidden}
+.ph-sbar-d{background:#F0F0F0;padding:12px 16px 5px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#000}
+.ph-sbar-g{background:var(--red-d);padding:12px 16px 5px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:white}
+.ph-msgs{padding:10px 12px;min-height:180px;display:flex;flex-direction:column;gap:6px}
+.sms-bub{background:#E9E9EB;border-radius:14px 14px 14px 3px;padding:9px 12px;font-size:12px;line-height:1.5;color:#000;white-space:pre-line}
+.wa-bub{background:white;border-radius:8px 8px 8px 2px;padding:9px 12px;font-size:12px;line-height:1.5;color:#111;white-space:pre-line;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.ph-chips{padding:7px 12px;display:flex;flex-wrap:wrap;gap:5px;border-top:1px solid rgba(0,0,0,.07)}
+.chip{padding:5px 11px;border-radius:14px;font-size:11.5px;font-weight:600;background:white;border:1.5px solid;cursor:pointer}
+.ph-bar{padding:8px 12px;display:flex;gap:7px;align-items:center;border-top:1px solid rgba(0,0,0,.08);background:#F0F0F0}
+.ph-in{flex:1;background:white;border-radius:18px;padding:7px 12px;font-size:12px;color:#aaa}
+
+/* Email */
+.email-wrap{background:var(--white);border-radius:12px;box-shadow:0 2px 16px rgba(0,0,0,.07);overflow:hidden}
+.email-tb{background:#F3F4F6;padding:9px 14px;display:flex;align-items:center;gap:6px;border-bottom:1px solid var(--border)}
+.dot{width:11px;height:11px;border-radius:50%}
+.act-card{border-left:3px solid;border-radius:8px;padding:12px 14px;margin:12px 0}
+
+/* Flow */
+.flow-outer{flex:1;display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
+.flow-phone{width:350px;background:#1C1C1E;border-radius:46px;padding:14px;box-shadow:0 18px 55px rgba(0,0,0,.32)}
+.flow-screen{background:#E5DDD5;border-radius:32px;overflow:hidden;display:flex;flex-direction:column}
+.flow-msgs{padding:10px 11px;height:350px;overflow-y:auto;display:flex;flex-direction:column;gap:7px;background:#E5DDD5}
+.date-chip{align-self:center;font-size:10px;color:#667781;background:rgba(255,255,255,.75);border-radius:8px;padding:2px 9px;margin-bottom:2px}
+.u-bub{display:flex;justify-content:flex-end;margin-bottom:3px}
+.u-bub-in{background:#DCF8C6;border-radius:8px 8px 2px 8px;padding:8px 11px;font-size:12px;color:#111;max-width:80%}
+
+/* Modal */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:3000;align-items:center;justify-content:center;padding:20px}
+.modal-ov.open{display:flex}
+.modal-box{background:var(--white);border-radius:16px;max-width:540px;width:100%;max-height:85vh;overflow:auto;box-shadow:0 20px 55px rgba(0,0,0,.2)}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--white);z-index:1}
+.modal-body{padding:18px 22px 26px}
+
+/* Analytics */
+.fab{position:fixed;bottom:22px;right:22px;background:linear-gradient(135deg,var(--red),var(--grn));color:white;border:none;border-radius:12px;padding:10px 16px;font-size:12.5px;font-weight:700;cursor:pointer;z-index:999;box-shadow:0 4px 18px rgba(199,5,61,.35);display:flex;align-items:center;gap:7px;font-family:'DM Sans',sans-serif;transition:transform .15s}
+.a-modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.6);z-index:4000;align-items:center;justify-content:center;padding:20px}
+.a-modal.open{display:flex}
+.a-box{background:var(--white);border-radius:16px;max-width:700px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 22px 55px rgba(0,0,0,.2)}
+.a-hdr{display:flex;align-items:center;justify-content:space-between;padding:18px 22px 14px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--white);z-index:1}
+.a-tab{padding:6px 16px;border-radius:20px;font-size:12px;font-weight:600;cursor:pointer;border:1.5px solid;font-family:'DM Sans',sans-serif}
+.a-on{background:var(--red);border-color:var(--red);color:white}
+.a-off{background:white;border-color:var(--border);color:var(--muted)}
+.p-badge{background:var(--red-l);color:var(--red);border-radius:20px;padding:1px 8px;font-size:10px;font-weight:700;text-align:center}
+.lg{display:grid;grid-template-columns:30px 65px 1fr 1fr 60px;gap:0 8px}
+
+/* History badges */
+.hbadge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px}
+.hb-done{background:var(--grn-l);color:var(--grn-d)}
+.hb-prog{background:var(--amber-l);color:var(--amber)}
+.hb-start{background:var(--red-l);color:var(--red-d)}
+
+/* Kit detail */
+#kit-detail-view .check-item{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px;cursor:pointer}
+#kit-detail-view .check-box{width:20px;height:20px;border-radius:6px;border:2px solid;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;transition:all .15s}
+
+/* Onboarding */
+.onb-ov{position:fixed;inset:0;background:linear-gradient(135deg,#0a3d26,#115740);z-index:5000;display:flex;align-items:center;justify-content:center;padding:20px}
+.onb-box{background:white;border-radius:20px;max-width:540px;width:100%;padding:36px 40px;box-shadow:0 24px 60px rgba(0,0,0,.3)}
+.onb-step{display:none}.onb-step.active{display:block}
+.onb-bar{display:flex;gap:5px;margin-bottom:28px}
+.onb-bar span{flex:1;height:4px;border-radius:99px;background:#e5e7eb;transition:background .3s}
+.onb-bar .ob-done{background:var(--grn-d)}.onb-bar .ob-cur{background:var(--red)}
+.onb-opt{display:flex;align-items:flex-start;gap:12px;padding:11px 14px;border:1.5px solid #e5e7eb;border-radius:10px;margin-bottom:8px;cursor:pointer;transition:all .15s;font-size:13px;text-align:left;background:white;width:100%}
+.onb-opt:hover{border-color:var(--grn);background:var(--grn-l)}
+.onb-opt.sel{border-color:var(--grn-d);background:var(--grn-l);font-weight:600}
+/* Support bot */
+.bot-fab{position:fixed;bottom:80px;right:22px;background:#115740;color:white;border:none;border-radius:50%;width:64px;height:64px;font-size:26px;cursor:pointer;z-index:900;box-shadow:0 6px 22px rgba(0,0,0,.32);display:flex;align-items:center;justify-content:center;transition:transform .15s}
+.bot-fab:hover{transform:scale(1.08)}
+.bot-live-dot{position:absolute;top:4px;right:4px;width:13px;height:13px;border-radius:50%;border:2.5px solid #115740}
+.bot-on{background:#22c55e}.bot-off{background:#94a3b8}
+.bot-panel{position:fixed;bottom:148px;right:22px;width:314px;background:white;border-radius:16px;box-shadow:0 8px 32px rgba(0,0,0,.18);z-index:900;display:none;overflow:hidden;border:1px solid #e5e7eb}
+.bot-panel.open{display:block}
+.bot-hdr{background:#115740;padding:13px 15px;display:flex;align-items:center;gap:10px}
+.bot-msgs{height:190px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;background:#f8fafb}
+.bm-i{background:var(--grn-l);border-radius:12px 12px 12px 2px;padding:9px 12px;font-size:12.5px;max-width:90%;align-self:flex-start;line-height:1.5}
+.bm-o{background:#115740;color:white;border-radius:12px 12px 2px 12px;padding:9px 12px;font-size:12.5px;max-width:90%;align-self:flex-end;line-height:1.5}
+.bot-inp-row{display:flex;gap:7px;padding:9px 11px;border-top:1px solid #e5e7eb}
+.bot-inp-row input{flex:1;border:1px solid #e5e7eb;border-radius:8px;padding:7px 11px;font-size:12.5px;font-family:DM Sans,sans-serif}
+.bot-inp-row button{background:#115740;color:white;border:none;border-radius:8px;padding:7px 13px;font-size:12px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif}
+/* Calendar */
+.cal-cell{border:none;background:none;aspect-ratio:1;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer;transition:all .15s;font-family:DM Sans,sans-serif}
+.cal-cell:hover{background:var(--grn-l)}.cal-cell.cal-today{background:var(--red);color:white;font-weight:700}
+.cal-cell.cal-ev{background:var(--grn-l);color:var(--grn-d);font-weight:600}.cal-cell.cal-other{opacity:.3}
+/* Step rows */
+.stp-row{display:flex;align-items:flex-start;gap:13px;margin-bottom:14px}
+.stp-n{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;border:2px solid}
+.stp-done{background:var(--grn-d);border-color:var(--grn-d);color:white}
+.stp-cur{background:var(--red);border-color:var(--red);color:white}
+.stp-next{background:white;border-color:#e5e7eb;color:#aaa}
+
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR TEMPLATE (reused via JS) -->
+<template id="sidebar-tpl">
+  <div class="sidebar-logo">
+    <div class="logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="white"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg></div>
+    <span style="font-family:'DM Serif Display',serif;font-size:13px;color:var(--slate);line-height:1.2">Club<br><span style="font-family:'DM Sans',sans-serif;font-weight:400;font-size:11px;color:var(--muted)">Leaders</span></span>
+  </div>
+  <nav>
+    <button class="nav-btn" data-screen="dashboard">🏠 Home</button>
+    <button class="nav-btn" data-screen="teaching">📚 Teaching materials</button>
+    <button class="nav-btn" data-screen="kits">📦 Self-help kits</button>
+    <button class="nav-btn" data-screen="messaging">💬 Messaging <span class="nav-badge">2</span></button>
+    <button class="nav-btn" data-screen="history">📖 Activity history</button>
+    <button class="nav-btn" data-screen="calendar">📅 Session calendar</button>
+    <button class="nav-btn" data-screen="support">❓ Support</button>
+    <button class="nav-btn" data-screen="common">👥 Common Room</button>
+  </nav>
+  <div class="sidebar-tip">
+    <div style="font-size:11px;font-weight:600;color:var(--red);margin-bottom:4px">Day 7 check-in</div>
+    <div style="font-size:11px;color:var(--slm);line-height:1.4">Your first session starter arrives soon</div>
+  </div>
+</template>
+
+<!-- TOPBAR TEMPLATE -->
+<template id="topbar-tpl">
+  <span style="font-size:14px;font-weight:600;color:var(--slate)" data-page-title></span>
+  <div style="display:flex;align-items:center;gap:14px">
+    <select class="lang-sel" onchange="setLang(this.value)">
+      <option value="en">🇬🇧 English</option>
+      <option value="fr">🇫🇷 Français</option>
+      <option value="it">🇮🇹 Italiano</option>
+      <option value="de">🇩🇪 Deutsch</option>
+      <option value="es">🇪🇸 Español</option>
+      <option value="pt">🇵🇹 Português</option>
+    </select>
+    <span style="font-size:18px;cursor:pointer" onclick="track('Bell','Notifications')">🔔</span>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="av">AS</div>
+      <span style="font-size:13px;font-weight:500">Alex Smith</span>
+    </div>
+  </div>
+</template>
+
+<!-- ── DASHBOARD ── -->
+<div id="s-dashboard" class="screen active">
+  <aside class="sidebar" id="sb-dashboard"></aside>
+  <div class="main">
+    <div class="topbar" id="tb-dashboard"></div>
+    <div class="content">
+
+      <!-- Banner -->
+      <div class="banner" style="margin-bottom:20px">
+        <div class="ey" id="t-welcome">WELCOME, ALEX</div>
+        <h1 id="t-headline">You are confirmed as a Code Club Leader</h1>
+        <p id="t-sub">Start here — watch the video, pick your first activity, and run your first session.</p>
+      </div>
+
+      <!-- Session type question -->
+      <div class="card" style="margin-bottom:20px;border:1.5px solid var(--border)" id="session-type-card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">How do you plan to run your sessions?</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px">This helps us point you to the right support kit</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px" id="session-btns">
+          <div onclick="chooseSessionType('inperson')" id="stype-inperson" style="border:2px solid var(--border);border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;transition:all .15s">
+            <div style="font-size:26px;margin-bottom:7px">🏫</div>
+            <div style="font-size:13px;font-weight:700;color:var(--dark)">In person</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">At a school, library, or venue</div>
+          </div>
+          <div onclick="chooseSessionType('online')" id="stype-online" style="border:2px solid var(--border);border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;transition:all .15s">
+            <div style="font-size:26px;margin-bottom:7px">💻</div>
+            <div style="font-size:13px;font-weight:700;color:var(--dark)">Online</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">Via video call</div>
+          </div>
+          <div onclick="chooseSessionType('combo')" id="stype-combo" style="border:2px solid var(--border);border-radius:12px;padding:16px 12px;text-align:center;cursor:pointer;transition:all .15s">
+            <div style="font-size:26px;margin-bottom:7px">🔀</div>
+            <div style="font-size:13px;font-weight:700;color:var(--dark)">Combination</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">Mix of both</div>
+          </div>
+        </div>
+        <!-- Venue prompt for in-person / combo -->
+        <div id="venue-prompt" style="display:none;margin-top:16px;background:var(--grn-l);border:1px solid var(--grn);border-radius:10px;padding:14px 16px">
+          <div style="font-size:13px;font-weight:700;color:var(--grn-d);margin-bottom:4px">📍 Tell us about your venue</div>
+          <div style="font-size:12px;color:var(--slm);margin-bottom:10px">So we can make sure you have what you need before your first session.</div>
+          <input id="venue-input" type="text" placeholder="e.g. St Mary's Primary School, Library Room 2…" style="width:100%;padding:8px 12px;border:1.5px solid var(--grn);border-radius:8px;font-size:13px;font-family:'DM Sans',sans-serif;outline:none;color:var(--slate);background:white">
+          <div style="margin-top:8px;font-size:11.5px;color:var(--muted)">✓ A confirmed venue lets us send you location-specific setup tips closer to your first session.</div>
+        </div>
+        <!-- Kit recommendation -->
+        <div id="session-kit-rec" style="display:none;margin-top:16px;border-top:1.5px solid var(--border);padding-top:16px">
+          <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px">Recommended kit for you</div>
+          <div id="session-kit-rec-content"></div>
+        </div>
+      </div>
+
+      <!-- Video -->
+      <div style="border-radius:16px;overflow:hidden;margin-bottom:20px;background:#1e3a2f;display:flex;align-items:stretch">
+        <div onclick="openVideoModal();track('Video','Play')" style="width:180px;background:linear-gradient(135deg,#0a2d1a,#115740);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;flex-shrink:0;padding:24px">
+          <div style="width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.18);border:2.5px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:26px;color:white">&#9654;</div>
+          <div style="font-size:12px;color:rgba(255,255,255,.7);font-weight:600">2 min</div>
+        </div>
+        <div style="flex:1;padding:22px 24px;display:flex;flex-direction:column;justify-content:center">
+          <div style="font-size:10px;font-weight:700;color:var(--grn);letter-spacing:.1em;text-transform:uppercase;margin-bottom:6px">Watch first</div>
+          <div style="font-family:&apos;DM Serif Display&apos;,serif;font-size:18px;color:white;margin-bottom:8px;line-height:1.3">How to run your first Code Club session</div>
+          <div style="font-size:12.5px;color:rgba(255,255,255,.75);line-height:1.6;margin-bottom:14px">Setting up your space, choosing your first activity, welcoming young people, and what to do when things go wrong.</div>
+          <div style="display:flex;gap:8px">
+            <button onclick="openVideoModal();track('Video','Watch button')" style="padding:8px 18px;background:var(--grn);color:white;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">&#9654; Watch</button>
+            <button onclick="track('Video','Download')" style="padding:8px 14px;background:rgba(255,255,255,.1);color:rgba(255,255,255,.85);border:1px solid rgba(255,255,255,.2);border-radius:8px;font-size:13px;cursor:pointer;font-family:DM Sans,sans-serif">&#128196; Download checklist</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Your next step -->
+      <div class="card" style="border:1.5px solid var(--red);margin-bottom:20px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+          <div style="font-size:14px;font-weight:700">Your next step</div>
+          <span style="font-size:10px;font-weight:700;background:var(--red-l);color:var(--red);padding:3px 10px;border-radius:99px">Step 2 of 5</span>
+        </div>
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <div style="width:40px;height:40px;border-radius:50%;background:var(--red);color:white;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">2</div>
+          <div>
+            <div style="font-size:14px;font-weight:600;margin-bottom:4px">Choose your first activity</div>
+            <div style="font-size:12.5px;color:var(--muted);margin-bottom:12px">Pick one beginner-friendly project from our teaching materials. Takes 5 minutes.</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn-r" onclick="goTo('teaching');track('Next step','Browse materials')" style="font-size:12.5px;padding:8px 16px">Browse activities &#8594;</button>
+              <button class="btn-o" onclick="goTo('kits');track('Next step','Open kits')" style="font-size:12.5px;padding:8px 14px">Open support kits</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Journey -->
+      <div class="card" id="journey-card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">Your journey</div>
+        <div id="timeline"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ── MESSAGING ── -->
+<div id="s-messaging" class="screen">
+  <aside class="sidebar" id="sb-messaging"></aside>
+  <div class="main">
+    <div class="topbar" id="tb-messaging"></div>
+    <div class="content">
+      <div style="font-family:'DM Serif Display',serif;font-size:22px;color:var(--slate);margin-bottom:6px">Your check-in messages</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px;max-width:600px">Choose a channel to see how your messages will look and try the interactive flow.</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:24px">
+        <div id="card-email" onclick="selectChannel('email')" style="border:2px solid var(--red);background:var(--red-l);border-radius:14px;padding:20px;text-align:center;cursor:pointer;transition:all .15s"><div style="font-size:32px;margin-bottom:8px">📧</div><div style="font-size:14px;font-weight:700;color:var(--red)">Email</div><div style="font-size:11.5px;color:var(--muted);margin-top:4px">Formal, easy to reference</div></div>
+        <div id="card-sms" onclick="selectChannel('sms')" style="border:2px solid var(--border);background:white;border-radius:14px;padding:20px;text-align:center;cursor:pointer;transition:all .15s"><div style="font-size:32px;margin-bottom:8px">💬</div><div style="font-size:14px;font-weight:700;color:var(--muted)">SMS</div><div style="font-size:11.5px;color:var(--muted);margin-top:4px">Quick, no internet needed</div></div>
+        <div id="card-whatsapp" onclick="selectChannel('whatsapp')" style="border:2px solid var(--border);background:white;border-radius:14px;padding:20px;text-align:center;cursor:pointer;transition:all .15s"><div style="font-size:32px;margin-bottom:8px">📱</div><div style="font-size:14px;font-weight:700;color:var(--muted)">WhatsApp</div><div style="font-size:11.5px;color:var(--muted);margin-top:4px">Rich messages, widely used</div></div>
+      </div>
+      <div id="channel-preview" style="margin-bottom:24px"></div>
+      <!-- Support touchpoints -->
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:16px">Your support touchpoints</div>
+        <div style="position:relative;padding-left:20px">
+          <div style="position:absolute;left:15px;top:16px;bottom:16px;width:2px;background:var(--border)"></div>
+          <div style="position:relative;margin-bottom:18px"><div style="position:absolute;left:-20px;width:12px;height:12px;border-radius:50%;background:var(--grn-d);border:2px solid white;top:4px"></div><div style="font-size:11px;font-weight:700;color:var(--grn-d);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Day 0 — Confirmation</div><div style="font-size:12.5px;color:var(--slm)">You are confirmed as a Club Leader. Explore the dashboard, teaching materials, and self-help kits.</div></div>
+          <div style="position:relative;margin-bottom:18px"><div style="position:absolute;left:-20px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid white;top:4px"></div><div style="font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Day 7 — First Session Starter</div><div style="font-size:12.5px;color:var(--slm)">Your first support touchpoint. A short check-in to help you prepare and suggest the right resources.</div></div>
+          <div style="position:relative;margin-bottom:18px"><div style="position:absolute;left:-20px;width:12px;height:12px;border-radius:50%;background:var(--red);border:2px solid white;top:4px"></div><div style="font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Day 30 — Pulse Check</div><div style="font-size:12.5px;color:var(--slm)">Your second touchpoint. A quick check on how things are going and what support you might need next.</div></div>
+          <div style="position:relative"><div style="position:absolute;left:-20px;width:12px;height:12px;border-radius:50%;background:var(--border);border:2px solid white;top:4px"></div><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:3px">Ongoing — Continued support</div><div style="font-size:12.5px;color:var(--slm);margin-bottom:10px">You can contact support or ask other Club Leaders in the Common Room at any time.</div><div style="display:flex;gap:8px"><button onclick="track('Messaging','Contact support');openModal('Contact support','<div style=\\'text-align:center;padding:16px 0\\'><div style=\\'font-size:36px;margin-bottom:12px\\'>📬</div><div style=\\'font-size:14px;font-weight:600\\'>Contact support</div><p style=\\'font-size:13px;color:var(--muted);margin-top:8px\\'>In the full version this would connect you with the support team.</p></div>')" class="btn-r" style="font-size:12px;padding:7px 14px">Contact support</button><button onclick="track('Messaging','Common Room');openModal('Common Room','<div style=\\'text-align:center;padding:16px 0\\'><div style=\\'font-size:36px;margin-bottom:12px\\'>👥</div><div style=\\'font-size:14px;font-weight:600\\'>Common Room</div><p style=\\'font-size:13px;color:var(--muted);margin-top:8px\\'>In the full version this would take you to the space where leaders connect.</p></div>')" class="btn-o" style="font-size:12px;padding:7px 14px">Go to Common Room</button></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ACTIVITY HISTORY ── -->
+<div id="s-history" class="screen">
+  <aside class="sidebar" id="sb-history"></aside>
+  <div class="main">
+    <div class="topbar" id="tb-history"></div>
+    <div class="content">
+      <div style="font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:20px">Activity History</div>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+        <div class="card" style="text-align:center"><div style="font-size:28px;font-weight:700;color:var(--red)">2</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Sessions run</div></div>
+        <div class="card" style="text-align:center"><div style="font-size:28px;font-weight:700;color:var(--grn-d)">2</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Kits started</div></div>
+        <div class="card" style="text-align:center"><div style="font-size:28px;font-weight:700;color:var(--amber)">0</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Courses done</div></div>
+        <div class="card" style="text-align:center"><div style="font-size:28px;font-weight:700;color:var(--slm)">14</div><div style="font-size:11px;color:var(--muted);margin-top:2px">Days as leader</div></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:14px">🎯 Sessions run</div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--grn-l);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🎓</div>
+          <div style="flex:1"><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><span style="font-size:13px;font-weight:600">First Club Session</span><span class="hbadge hb-done">Completed</span></div><div style="font-size:12px;color:var(--muted)">12 young people · Block coding quiz activity · 60 mins</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:5px"><span style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--blue-l);color:var(--blue)">&#128187; In person</span></div><div style="font-size:11px;color:var(--muted);margin-top:3px">📅 Day 10 · 4 days ago</div></div>
+        </div>
+        <!-- Session 2: Online completed -->
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--grn-l);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🎓</div>
+          <div style="flex:1">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><span style="font-size:13px;font-weight:600">Second Club Session</span><span class="hbadge hb-done">Completed</span></div>
+            <div style="font-size:12px;color:var(--muted)">9 young people · Python: About Me · 45 mins</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:5px"><span style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--amber-l);color:var(--amber)">💻 Online</span></div>
+            <div style="font-size:11px;color:var(--muted);margin-top:3px">📅 Day 17 · 3 days ago</div>
+          </div>
+        </div>
+        <!-- Session 3: upcoming -->
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;opacity:.5">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📅</div>
+          <div style="flex:1"><div style="font-size:13px;font-weight:600;margin-bottom:3px">Third Club Session</div><div style="font-size:12px;color:var(--muted)">Not yet scheduled</div></div>
+          <span class="hbadge" style="background:var(--border);color:var(--muted)">Upcoming</span>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:14px">📚 Learning & self-help kits</div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--red-l);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">⭐</div>
+          <div style="flex:1"><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><span style="font-size:13px;font-weight:600">Getting Ready to Teach Kit</span><span class="hbadge hb-prog">In progress</span></div><div style="font-size:12px;color:var(--muted)">2 of 5 tasks complete · Est. 20 mins total</div><div style="height:4px;background:var(--border);border-radius:99px;margin-top:8px;overflow:hidden"><div style="height:100%;width:40%;background:var(--red);border-radius:99px"></div></div></div>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--blue-l);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📖</div>
+          <div style="flex:1"><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px"><span style="font-size:13px;font-weight:600">Materials Orientation Kit</span><span class="hbadge hb-start">Started</span></div><div style="font-size:12px;color:var(--muted)">1 of 5 tasks complete · Est. 22 mins total</div><div style="height:4px;background:var(--border);border-radius:99px;margin-top:8px;overflow:hidden"><div style="height:100%;width:20%;background:var(--blue);border-radius:99px"></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;margin-bottom:14px">💬 Check-in messages</div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--border);opacity:.5">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">📱</div>
+          <div style="flex:1"><div style="font-size:13px;font-weight:600;margin-bottom:3px">Day 7 Session Starter</div><div style="font-size:12px;color:var(--muted)">Arriving soon — Day 7</div></div>
+          <span class="hbadge" style="background:var(--border);color:var(--muted)">Pending</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 0;opacity:.5">
+          <div style="width:36px;height:36px;border-radius:10px;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🔔</div>
+          <div style="flex:1"><div style="font-size:13px;font-weight:600;margin-bottom:3px">Day 30 Pulse Check</div><div style="font-size:12px;color:var(--muted)">Arriving in 20 days</div></div>
+          <span class="hbadge" style="background:var(--border);color:var(--muted)">Pending</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SELF-HELP KITS ── -->
+<div id="s-kits" class="screen">
+  <aside class="sidebar" id="sb-kits"></aside>
+  <div class="main">
+    <div class="topbar" id="tb-kits"></div>
+    <div class="content">
+      <div id="kits-content">
+        <div style="font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:6px">Support for you, before your first session</div>
+        <div style="font-size:13px;color:var(--muted);margin-bottom:20px;max-width:600px">These kits are designed to help you feel confident and prepared. Pick the one that feels most relevant and work through it at your own pace.</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px">
+          <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--red)">2</div><div style="font-size:11px;color:var(--muted)">Kits started</div></div>
+          <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--grn-d)">0</div><div style="font-size:11px;color:var(--muted)">Completed</div></div>
+          <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--slm)">6</div><div style="font-size:11px;color:var(--muted)">Available</div></div>
+          <div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--amber)">~2h</div><div style="font-size:11px;color:var(--muted)">Total if all done</div></div>
+        </div>
+        <!-- Session frequency question -->
+        <div class="card" style="margin-bottom:20px;border:1.5px solid var(--grn-d)">
+          <div style="font-size:13px;font-weight:700;color:var(--grn-d);margin-bottom:10px">How often are you planning to run sessions?</div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px" id="freq-options">
+            <button onclick="pickFreq('weekly')" class="freq-btn" style="padding:7px 16px;background:white;border:1.5px solid var(--grn-d);border-radius:99px;font-size:12.5px;font-weight:600;color:var(--grn-d);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s">Every week</button>
+            <button onclick="pickFreq('fortnightly')" class="freq-btn" style="padding:7px 16px;background:white;border:1.5px solid var(--grn-d);border-radius:99px;font-size:12.5px;font-weight:600;color:var(--grn-d);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s">Every 2 weeks</button>
+            <button onclick="pickFreq('monthly')" class="freq-btn" style="padding:7px 16px;background:white;border:1.5px solid var(--grn-d);border-radius:99px;font-size:12.5px;font-weight:600;color:var(--grn-d);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s">Monthly</button>
+            <button onclick="pickFreq('quarterly')" class="freq-btn" style="padding:7px 16px;background:white;border:1.5px solid var(--grn-d);border-radius:99px;font-size:12.5px;font-weight:600;color:var(--grn-d);cursor:pointer;font-family:'DM Sans',sans-serif;transition:all .15s">Occasionally</button>
+          </div>
+        </div>
+        <div id="freq-result" style="display:none;margin-bottom:20px"></div>
+        <div style="font-size:13px;font-weight:700;margin-bottom:12px;color:var(--muted)">All kits</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px" id="kits-grid"></div>
+
+        <!-- Offline section -->
+        <div style="margin-top:28px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+            <div style="font-family:'DM Serif Display',serif;font-size:18px">Running your club offline</div>
+            <span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--amber-l);color:var(--amber)">No internet needed</span>
+          </div>
+          <div style="font-size:13px;color:var(--muted);margin-bottom:16px">Planning to run sessions without a reliable internet connection? These resources and tips are designed for offline or low-connectivity environments.</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+
+            <div class="card" style="border:1.5px solid var(--amber)">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                <div style="width:38px;height:38px;border-radius:10px;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">&#128225;</div>
+                <div><div style="font-size:13px;font-weight:700">RPF Printable Projects</div><div style="font-size:11.5px;color:var(--muted)">Official Raspberry Pi Foundation worksheets</div></div>
+              </div>
+              <div style="font-size:12.5px;color:var(--slm);line-height:1.6;margin-bottom:12px">The Raspberry Pi Foundation provides printable PDF versions of their projects. Download and print them before your session so young people can follow along without needing the website.</div>
+              <div style="display:flex;gap:8px">
+                <a href="https://projects.raspberrypi.org/en/projects" target="_blank" onclick="track('Offline','RPF projects')" style="flex:1;text-align:center;padding:7px 0;background:var(--amber-l);color:var(--amber);border:1.5px solid var(--amber);border-radius:7px;font-size:12px;font-weight:600;font-family:'DM Sans',sans-serif;text-decoration:none">&#8599; RPF project library</a>
+              </div>
+            </div>
+
+            <div class="card" style="border:1.5px solid var(--amber)">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                <div style="width:38px;height:38px;border-radius:10px;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">&#128190;</div>
+                <div><div style="font-size:13px;font-weight:700">Scratch Offline Editor</div><div style="font-size:11.5px;color:var(--muted)">Download the desktop app</div></div>
+              </div>
+              <div style="font-size:12.5px;color:var(--slm);line-height:1.6;margin-bottom:12px">Scratch has a free offline editor that works without internet. Download it in advance and install it on club devices. All Scratch projects on the RPF website work with it.</div>
+              <div style="display:flex;gap:8px">
+                <a href="https://scratch.mit.edu/download" target="_blank" onclick="track('Offline','Scratch download')" style="flex:1;text-align:center;padding:7px 0;background:var(--amber-l);color:var(--amber);border:1.5px solid var(--amber);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;text-decoration:none">&#8599; scratch.mit.edu/download</a>
+              </div>
+            </div>
+
+            <div class="card" style="border:1.5px solid var(--amber)">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                <div style="width:38px;height:38px;border-radius:10px;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">&#128011;</div>
+                <div><div style="font-size:13px;font-weight:700">Python Offline Setup</div><div style="font-size:11.5px;color:var(--muted)">Thonny IDE — free and beginner-friendly</div></div>
+              </div>
+              <div style="font-size:12.5px;color:var(--slm);line-height:1.6;margin-bottom:12px">Thonny is the recommended Python editor for beginners. It works fully offline, runs on Windows, Mac, and Linux, and has a built-in Python installation so no setup is needed.</div>
+              <div style="display:flex;gap:8px">
+                <a href="https://thonny.org" target="_blank" onclick="track('Offline','Thonny download')" style="flex:1;text-align:center;padding:7px 0;background:var(--amber-l);color:var(--amber);border:1.5px solid var(--amber);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;text-decoration:none">&#8599; thonny.org</a>
+              </div>
+            </div>
+
+            <div class="card" style="border:1.5px solid var(--amber)">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+                <div style="width:38px;height:38px;border-radius:10px;background:var(--amber-l);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">&#128161;</div>
+                <div><div style="font-size:13px;font-weight:700">Offline Session Tips</div><div style="font-size:11.5px;color:var(--muted)">Practical advice for low-connectivity clubs</div></div>
+              </div>
+              <div style="font-size:12.5px;color:var(--slm);line-height:1.6;margin-bottom:12px">Pre-download all project pages the day before. Use hotspot sharing if one device has data. Unplugged activities like algorithm card games work well as backups if tech fails entirely.</div>
+              <button onclick="openOfflineTipsModal();track('Offline','Tips opened')" style="width:100%;padding:7px 0;background:var(--amber-l);color:var(--amber);border:1.5px solid var(--amber);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">Read all tips &#8594;</button>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── TEACHING MATERIALS ── -->
+<div id="s-teaching" class="screen">
+  <aside class="sidebar" id="sb-teaching"></aside>
+  <div class="main">
+    <div class="topbar" id="tb-teaching"></div>
+    <div class="content">
+      <div style="font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:6px">Teaching materials</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px;max-width:600px">Everything you need to run a great session. No coding experience required — all materials include step-by-step guidance.</div>
+      <div class="card" style="background:linear-gradient(135deg,var(--red-d),var(--red));color:white;margin-bottom:18px">
+        <div style="font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.8;margin-bottom:6px">RECOMMENDED FOR YOU</div>
+        <div style="font-family:'DM Serif Display',serif;font-size:18px;margin-bottom:6px">Start with: My First Animation</div>
+        <div style="font-size:13px;opacity:.88;margin-bottom:14px;line-height:1.5">No coding needed · 45–60 mins · Step-by-step guide · Works for all ages</div>
+        <button onclick="openTeachingActivity('My First Animation')" style="padding:9px 18px;background:white;color:var(--red);border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">Open activity →</button>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:2px">🎮 Block coding projects</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Visual block-based coding — drag and drop to build. Great for beginners.</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="scratch-list"></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:2px">🐍 Text coding projects</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Type-written code — a natural next step after block coding.</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="python-list"></div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:2px">🌐 Web making projects</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Build real web pages — results visible in the browser immediately.</div>
+        <div style="display:flex;flex-direction:column;gap:10px" id="web-list"></div>
+      </div>
+      <div class="card">
+        <div style="font-size:13px;font-weight:700;margin-bottom:2px">📍 Structured pathways</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px">6 linked sessions that build on each other — good for a structured curriculum.</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" id="pathways-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── FLOW SCREEN ── -->
+<div id="s-flow" class="screen">
+  <div style="height:54px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:12px;position:sticky;top:0;z-index:10;flex-shrink:0">
+    <button onclick="goBack()" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:12px;color:var(--slm);display:flex;align-items:center;gap:5px;cursor:pointer;font-family:'DM Sans',sans-serif">← Back</button>
+    <span style="font-size:13px;font-weight:700;color:var(--slate)" id="flow-title"></span>
+  </div>
+  <div class="flow-outer">
+    <div class="flow-phone">
+      <div class="flow-screen">
+        <div id="flow-wa-top" style="padding:12px 16px 5px;display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:white"></div>
+        <div id="flow-wa-hdr" style="padding:6px 13px 11px;display:flex;align-items:center;gap:9px"></div>
+        <div class="flow-msgs" id="flow-msgs"></div>
+        <div style="background:#F0F0F0;padding:8px 11px;display:flex;gap:7px;align-items:center;border-top:1px solid rgba(0,0,0,.1)">
+          <div style="flex:1;background:white;border-radius:20px;padding:7px 13px;font-size:12px;color:#aaa">Use reply buttons above ↑</div>
+          <div style="width:30px;height:30px;border-radius:50%;background:var(--grn-d);display:flex;align-items:center;justify-content:center"><svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-ov" id="modal">
+  <div class="modal-box">
+    <div class="modal-hdr"><span style="font-family:'DM Serif Display',serif;font-size:18px" id="modal-title"></span><button onclick="closeModal()" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px">✕</button></div>
+    <div class="modal-body" id="modal-body"></div>
+  </div>
+</div>
+
+<!-- Analytics FAB -->
+<button class="fab" id="fab" onclick="openAnalytics()">📊 Analytics · <span id="pid-label">...</span></button>
+<div class="a-modal" id="a-modal">
+  <div class="a-box">
+    <div class="a-hdr"><span style="font-family:'DM Serif Display',serif;font-size:18px">📊 Analytics</span><button onclick="document.getElementById('a-modal').classList.remove('open')" style="background:none;border:none;cursor:pointer;color:var(--muted);font-size:18px">✕</button></div>
+    <div style="padding:18px 22px 28px">
+      <div style="background:var(--bg);border-radius:10px;padding:11px 15px;margin-bottom:14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <span style="font-size:12px;font-weight:700">Your device:</span>
+        <span id="uid-display" style="background:var(--red-l);color:var(--red);border-radius:8px;padding:4px 12px;font-size:12px;font-weight:600">Loading...</span>
+        <div style="margin-left:auto;display:flex;gap:8px">
+          <button onclick="refreshData()" style="padding:6px 12px;background:var(--blue-l);color:var(--blue);border:1px solid var(--blue);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">🔄 Refresh</button>
+          <button onclick="exportCSV()" style="padding:6px 12px;background:var(--grn-l);color:var(--grn-d);border:1px solid var(--grn);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">⬇ CSV</button>
+          <button onclick="if(confirm('Clear all data?')){_log=[];_binId=null;localStorage.removeItem('cc_bin_id');renderAContent();}" style="padding:6px 12px;background:var(--red-el);color:var(--red-e);border:1px solid var(--red-e);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">Clear</button>
+        </div>
+      </div>
+      <div id="bin-row" style="display:none;background:var(--amber-l);border-radius:8px;padding:10px 14px;margin-bottom:12px;font-size:12px;color:var(--amber)">🔗 Shared sync active — <span id="bin-display" style="font-weight:700"></span></div>
+      <div style="display:flex;gap:8px;margin-bottom:14px">
+        <button class="a-tab a-on" id="tab-s" onclick="switchTab('s')">Summary</button>
+        <button class="a-tab a-off" id="tab-l" onclick="switchTab('l')">Full log</button>
+      </div>
+      <div id="a-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Tracker ────────────────────────────────────────────────────────────────────
+var _log=[], _pid=1, _userLabel='...';
+
+function detectUser(){
+  _userLabel=window._CC_UID||('U'+(Math.floor(Math.random()*9000)+1000));
+  _pid=parseInt(_userLabel.replace('U',''))||1;
+  var f=document.getElementById('pid-label'); if(f) f.textContent=_userLabel;
+  var d=document.getElementById('uid-display'); if(d) d.textContent=_userLabel+' (this device)';
+  try{ var s=localStorage.getItem('cc_analytics_log'); if(s) _log=JSON.parse(s)||[]; }catch(e){}
+}
+
+function track(cat,label){
+  _log.push({pid:_pid,user:_userLabel,category:cat,label:label,time:new Date().toLocaleTimeString(),ts:Date.now()});
+  try{localStorage.setItem('cc_analytics_log',JSON.stringify(_log));}catch(e){}
+  var f=document.getElementById('fab'); if(f){f.style.transform='scale(1.08)';setTimeout(function(){f.style.transform='';},200);}
+}
+
+function getStats(){
+  var counts={};
+  _log.forEach(function(l){
+    var k=l.category+' › '+l.label;
+    if(!counts[k]) counts[k]={total:0,users:new Set()};
+    counts[k].total++; counts[k].users.add(l.user||('P'+l.pid));
+  });
+  return Object.entries(counts).map(function(e){return{key:e[0],total:e[1].total,users:e[1].users.size};}).sort(function(a,b){return b.total-a.total;});
+}
+
+// ── Navigation ─────────────────────────────────────────────────────────────────
+var _prevScreen='dashboard';
+var pageTitles={dashboard:'Home',messaging:'Messaging',history:'Activity History',kits:'Self-help kits',teaching:'Teaching materials',calendar:'Session Calendar',common:'Common Room',support:'Support',flow:''};
+
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');});
+  var el=document.getElementById('s-'+id); if(el) el.classList.add('active');
+  window.scrollTo(0,0);
+  document.querySelectorAll('.nav-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-screen')===id);});
+  // Bigger FAB on dashboard, normal size on other screens
+  var fab=document.getElementById('bot-fab');
+  if(fab){
+    fab.style.width=id==='dashboard'?'64px':'52px';
+    fab.style.height=id==='dashboard'?'64px':'52px';
+    fab.style.fontSize=id==='dashboard'?'26px':'20px';
+  }
+}
+
+function goTo(screen){
+  _prevScreen=document.querySelector('.screen.active')?document.querySelector('.screen.active').id.replace('s-',''):'dashboard';
+  if(screen==='dashboard'){showScreen('dashboard');return;}
+  if(screen==='messaging'){track('Nav','Messaging');showScreen('messaging');return;}
+  if(screen==='history'){track('Nav','Activity history');showScreen('history');return;}
+  if(screen==='kits'){track('Nav','Self-help kits');showScreen('kits');buildKitsGrid();return;}
+  if(screen==='teaching'){track('Nav','Teaching materials');showScreen('teaching');buildTeaching();return;}
+  if(screen==='calendar'){track('Nav','Calendar');showScreen('calendar');buildCalendar();return;}
+  if(screen==='support'){track('Nav','Support');showScreen('support');return;}
+  if(screen==='common'){track('Nav','Common Room');showScreen('common');initCommonRoom();return;}
+}
+
+function goBack(){ goTo(_prevScreen||'dashboard'); }
+
+// ── Build sidebars & topbars ───────────────────────────────────────────────────
+function buildNav(){
+  var tpl=document.getElementById('sidebar-tpl').innerHTML;
+  var ttpl=document.getElementById('topbar-tpl').innerHTML;
+  ['dashboard','messaging','history','kits','teaching','support'].forEach(function(id){
+    var sb=document.getElementById('sb-'+id); if(sb) sb.innerHTML=tpl;
+    var tb=document.getElementById('tb-'+id);
+    if(tb){
+      tb.innerHTML=ttpl;
+      var pt=tb.querySelector('[data-page-title]'); if(pt) pt.textContent=pageTitles[id]||id;
+    }
+  });
+  document.querySelectorAll('.nav-btn').forEach(function(btn){
+    btn.addEventListener('click',function(){var screen=this.getAttribute('data-screen');if(screen) goTo(screen);});
+  });
+  document.querySelectorAll('[data-screen="dashboard"]').forEach(function(b){b.classList.add('active');});
+}
+
+// ── Language ───────────────────────────────────────────────────────────────────
+var langs={
+  en:{w:'NEW CLUB LEADER - WELCOME, ALEX',h:"You are confirmed. Now let us help you run your first session.",s:"Only 1 in 20 new leaders runs a second session within 90 days. This dashboard exists to change that."},
+  fr:{w:'NOUVEAU LEADER - BIENVENUE, ALEX',h:"Vous etes confirme. Laissez-nous vous aider.",s:"Seulement 1 leader sur 20 organise une deuxieme session dans les 90 jours."},
+  it:{w:'NUOVO LEADER - BENVENUTO, ALEX',h:"Sei confermato. Ti aiutiamo.",s:"Solo 1 leader su 20 organizza una seconda sessione entro 90 giorni."},
+  de:{w:'NEUER LEADER - WILLKOMMEN, ALEX',h:"Du bist bestatigt. Wir helfen dir.",s:"Nur 1 von 20 neuen Leitern fuhrt innerhalb von 90 Tagen eine zweite Sitzung durch."},
+  es:{w:'NUEVO LIDER - BIENVENIDO, ALEX',h:"Esta confirmado. Vamos a ayudarle.",s:"Solo 1 de cada 20 nuevos lideres realiza una segunda sesion en 90 dias."},
+  pt:{w:'NOVO LIDER - BEM-VINDO, ALEX',h:"Voce esta confirmado. Vamos ajuda-lo.",s:"Apenas 1 em cada 20 novos lideres realiza uma segunda sessao em 90 dias."}
+};
+function setLang(l){
+  track('Language',l);
+  var t=langs[l]||langs.en;
+  var w=document.getElementById('t-welcome'); if(w) w.textContent=t.w;
+  var h=document.getElementById('t-headline'); if(h) h.textContent=t.h;
+  var s=document.getElementById('t-sub'); if(s) s.textContent=t.s;
+  document.querySelectorAll('.lang-sel').forEach(function(el){el.value=l;});
+}
+
+// ── Kit data ──────────────────────────────────────────────────────────────────
+var kitDetails=[
+  {id:0,icon:'⭐',col:'#C7053D',bg:'#FCEEF3',title:'Getting Ready to Teach Kit',time:'~20 mins',intro:'This kit helps you understand what to expect in your first session and gives you simple steps to feel more prepared.',reassurance:'You do not need to know everything before your first session. This kit is here to help you start with confidence.',checklist:['Read the first-session overview','Review what a Club Leader does','Prepare a simple welcome message','Choose one beginner-friendly activity','Think about how you will support learners who need help'],resources:[{title:'First Session Overview',desc:'A simple guide to what usually happens in a first session.',type:'Guide',time:'5 mins'},{title:'What to Expect as a Club Leader',desc:'Your role before, during, and after a session.',type:'Guide',time:'7 mins'},{title:'First Session Welcome Script',desc:'A short script to welcome learners.',type:'Template',time:'5 mins'},{title:'Confidence Checklist',desc:'Confirm that you are ready to begin.',type:'Checklist',time:'3 mins'}]},
+  {id:1,icon:'📖',col:'#5E8A27',bg:'#EEF7E1',title:'Materials Orientation Kit',time:'~22 mins',intro:'This kit shows you how to find activities and choose materials that match your learners\' confidence level.',reassurance:'You do not need to prepare many activities. One clear, beginner-friendly activity is enough.',checklist:['Open the teaching materials page','Look at beginner-friendly activities','Choose one activity for your first session','Check whether the activity needs devices or setup','Save or bookmark the activity'],resources:[{title:'How to Find Teaching Materials',desc:'A walkthrough of where activities are located.',type:'Guide',time:'5 mins'},{title:'Choosing Your First Project',desc:'Helps you pick a beginner-friendly first activity.',type:'Guide',time:'8 mins'},{title:'Activity Difficulty Guide',desc:'Choose materials based on learner experience.',type:'Reference',time:'5 mins'},{title:'Materials Preparation Checklist',desc:'A checklist to use before the session starts.',type:'Checklist',time:'4 mins'}]},
+  {id:2,icon:'⚡',col:'#2563EB',bg:'#DBEAFE',title:'Beginner Coding Confidence Kit',time:'~38 mins',intro:'This kit gives you a simple coding refresh so you feel more comfortable answering beginner questions.',reassurance:'You do not need to be a coding expert. It is okay to learn alongside the learners.',checklist:['Review basic coding concepts','Try one beginner activity yourself','Note common learner questions','Prepare simple explanations','Identify where to look for help if stuck'],resources:[{title:'Simple Coding Concepts Refresher',desc:'Basic coding ideas used in beginner projects.',type:'Guide',time:'10 mins'},{title:'Common Beginner Questions',desc:'Questions learners may ask and how to answer them.',type:'Reference',time:'8 mins'},{title:'Try the First Activity Yourself',desc:'A practice task to understand the learner experience.',type:'Activity',time:'15 mins'},{title:'What to Say When Unsure',desc:'Supportive wording for difficult moments.',type:'Script',time:'5 mins'}]},
+  {id:3,icon:'📅',col:'#C7053D',bg:'#FCEEF3',title:'First Session Planning Kit',time:'~37 mins',intro:'This kit helps you plan a simple first session with a clear beginning, main activity, and ending.',reassurance:'Your first session does not need to be perfect. A simple, structured session is enough.',checklist:['Choose a date and session length','Select one first activity','Plan a short welcome','Prepare a simple session structure','Decide how you will close the session'],resources:[{title:'First Session Plan Template',desc:'A simple session plan with suggested timings.',type:'Template',time:'10 mins'},{title:'Suggested Session Structure',desc:'A recommended flow for a first session.',type:'Guide',time:'7 mins'},{title:'First Activity Recommendation',desc:'A beginner-friendly starter activity.',type:'Activity',time:'15 mins'},{title:'Timing Guide',desc:'How much time to spend on each part.',type:'Reference',time:'5 mins'}]},
+  {id:4,icon:'👥',col:'#5E8A27',bg:'#EEF7E1',title:'Managing a Room Kit',time:'~25 mins',intro:'This kit gives practical tips for keeping the session calm, inclusive, and engaging.',reassurance:'You do not need to control every moment. The goal is to create a safe and encouraging space.',checklist:['Prepare a short opening explanation','Decide how learners should ask for help','Plan how to support different confidence levels','Prepare one backup activity','Think about how to end the session positively'],resources:[{title:'How to Start the Session',desc:'A simple opening structure for learners.',type:'Guide',time:'5 mins'},{title:'Helping Learners Who Get Stuck',desc:'Tips for supporting learners without giving the answer.',type:'Guide',time:'8 mins'},{title:'Keeping Learners Engaged',desc:'Techniques for maintaining attention.',type:'Reference',time:'7 mins'},{title:'Room Management Quick Tips',desc:'Practical tips for noise, questions, and pacing.',type:'Checklist',time:'5 mins'}]},
+  {id:5,icon:'🛡',col:'#D97706',bg:'#FEF3C7',title:'Inclusion & Safeguarding Kit',time:'~26 mins',intro:'This kit helps you create a session where learners feel welcome, respected, and safe.',reassurance:'Small actions can make a session feel much safer and more welcoming for learners.',checklist:['Review basic safeguarding reminders','Think about welcoming different confidence levels','Prepare inclusive language','Check whether learners need additional support','Know where to ask for help if concerned'],resources:[{title:'Basic Safeguarding Reminders',desc:'Key reminders for a safe learning environment.',type:'Guide',time:'8 mins'},{title:'Creating a Welcoming Environment',desc:'Practical ways to make learners feel included.',type:'Guide',time:'6 mins'},{title:'Supporting Different Confidence Levels',desc:'Tips for nervous, advanced, quiet, or stuck learners.',type:'Reference',time:'7 mins'},{title:'Inclusive Session Checklist',desc:'A quick checklist to review before the session.',type:'Checklist',time:'5 mins'}]}
+];
+
+var _completedKits=new Set(), _checkedItems={};
+
+function buildKitsGrid(){
+  var g=document.getElementById('kits-grid');
+  if(!g) return;
+  g.innerHTML=kitDetails.map(function(k){
+    var done=_completedKits.has(k.id);
+    var chk=(_checkedItems[k.id]||new Set()).size;
+    var pct=Math.round(chk/k.checklist.length*100);
+    var hasProg=chk>0;
+    var statusBg=done?'var(--grn-l)':hasProg?'var(--amber-l)':'var(--red-l)';
+    var statusCol=done?'var(--grn-d)':hasProg?'var(--amber)':'var(--red)';
+    var statusTxt=done?'✓ Completed':hasProg?'In progress':'Not started';
+    return '<div class="kit-card" style="border:1.5px solid '+(done?'var(--grn-d)':hasProg?'var(--amber)':'var(--border)')+'">'+
+      '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'+
+      '<div style="width:38px;height:38px;border-radius:10px;background:'+k.bg+';display:flex;align-items:center;justify-content:center;font-size:20px">'+k.icon+'</div>'+
+      '<span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:'+statusBg+';color:'+statusCol+'">'+statusTxt+'</span>'+
+      '</div>'+
+      '<div style="font-size:13px;font-weight:700;color:var(--slate);margin-bottom:3px;line-height:1.3">'+k.title+'</div>'+
+      '<div class="kit-time">⏱ '+k.time+'</div>'+
+      '<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:10px">'+k.intro.substring(0,80)+'...</div>'+
+      (hasProg&&!done?'<div style="height:4px;background:var(--border);border-radius:99px;margin-bottom:10px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+k.col+';border-radius:99px"></div></div>':'')+
+      '<button onclick="openKit('+k.id+')" style="width:100%;padding:8px 0;background:'+(done?'var(--grn-d)':hasProg?k.col:'white')+';color:'+(done||hasProg?'white':k.col)+';border:1.5px solid '+(done?'var(--grn-d)':k.col)+';border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+
+      (done?'✓ Review kit':hasProg?'Continue kit →':'Open kit')+
+      '</button></div>';
+  }).join('');
+}
+
+function openKit(id){
+  track('Kit','Opened: '+kitDetails[id].title);
+  var k=kitDetails[id];
+  if(!_checkedItems[id]) _checkedItems[id]=new Set();
+  var typeCols={Guide:'#2563EB',Template:'var(--red)',Checklist:'var(--grn-d)',Reference:'var(--amber)',Activity:'#7C3AED',Script:'#0891B2'};
+  var typeBgs={Guide:'#DBEAFE',Template:'var(--red-l)',Checklist:'var(--grn-l)',Reference:'var(--amber-l)',Activity:'#EDE9FE',Script:'#CFFAFE'};
+  var chk=_checkedItems[id]; var done=_completedKits.has(id);
+  var pct=Math.round(chk.size/k.checklist.length*100);
+  var html='<div id="kit-detail-view">';
+  html+='<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">';
+  html+='<button onclick="closeKit()" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-size:12px;color:var(--slm);cursor:pointer;font-family:DM Sans,sans-serif">← Back to all kits</button>';
+  if(done) html+='<span style="background:var(--grn-l);color:var(--grn-d);font-size:11px;font-weight:700;padding:4px 12px;border-radius:99px">✓ Completed</span>';
+  html+='</div>';
+  // Header
+  html+='<div style="background:linear-gradient(135deg,'+k.col+'18,'+k.bg+');border:1.5px solid '+k.col+'40;border-radius:16px;padding:22px 26px;margin-bottom:20px">';
+  html+='<div style="display:flex;align-items:flex-start;gap:14px">';
+  html+='<div style="width:50px;height:50px;border-radius:13px;background:'+k.bg+';border:2px solid '+k.col+'40;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0">'+k.icon+'</div>';
+  html+='<div style="flex:1"><div style="font-size:10px;font-weight:700;color:'+k.col+';letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">Self-help kit · ⏱ '+k.time+'</div>';
+  html+='<div style="font-family:\'DM Serif Display\',serif;font-size:19px;color:var(--slate);margin-bottom:6px">'+k.title+'</div>';
+  html+='<div style="font-size:13px;color:var(--slm);line-height:1.6">'+k.intro+'</div></div></div>';
+  html+='<div style="margin-top:14px;background:white;border-radius:10px;padding:12px 16px;border-left:3px solid '+k.col+';font-size:12.5px;color:var(--slm);line-height:1.55">💡 '+k.reassurance+'</div>';
+  html+='</div>';
+  // 2-col: checklist + resources
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px">';
+  // Checklist
+  html+='<div class="card"><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px"><div style="font-size:13px;font-weight:700">Preparation checklist</div><span style="font-size:11px;color:var(--muted)">'+chk.size+'/'+k.checklist.length+' done</span></div>';
+  html+='<div style="height:5px;background:var(--border);border-radius:99px;margin-bottom:14px;overflow:hidden"><div style="height:100%;width:'+pct+'%;background:'+k.col+';border-radius:99px;transition:width .3s"></div></div>';
+  k.checklist.forEach(function(item,i){
+    var checked=chk.has(i);
+    html+='<div class="check-item" onclick="toggleCheck('+id+','+i+')">';
+    html+='<div class="check-box" style="border-color:'+(checked?k.col:'var(--border)')+';background:'+(checked?k.col:'white')+'">'+(checked?'<span style="color:white;font-size:11px;font-weight:700">✓</span>':'')+'</div>';
+    html+='<span style="font-size:12.5px;color:'+(checked?'var(--muted)':'var(--slm)')+';line-height:1.5;text-decoration:'+(checked?'line-through':'none')+'">'+item+'</span>';
+    html+='</div>';
+  });
+  html+='</div>';
+  // Resources
+  html+='<div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:14px">Resources</div>';
+  k.resources.forEach(function(r){
+    html+='<div style="background:var(--bg);border-radius:10px;border:1px solid var(--border);padding:12px 14px;margin-bottom:10px">';
+    html+='<div style="font-size:12.5px;font-weight:600;color:var(--slate);margin-bottom:3px">'+r.title+'</div>';
+    html+='<div style="font-size:11.5px;color:var(--muted);line-height:1.45;margin-bottom:8px">'+r.desc+'</div>';
+    html+='<div style="display:flex;align-items:center;justify-content:space-between">';
+    html+='<div style="display:flex;gap:6px"><span style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;background:'+(typeBgs[r.type]||'#F3F4F6')+';color:'+(typeCols[r.type]||'#374151')+'">'+r.type+'</span><span style="font-size:10.5px;color:var(--muted)">⏱ '+r.time+'</span></div>';
+    html+='<button onclick="track(\'Resource\',\''+r.title+'\')" style="padding:5px 12px;background:white;color:'+k.col+';border:1.5px solid '+k.col+';border-radius:7px;font-size:11.5px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">Open resource</button>';
+    html+='</div></div>';
+  });
+  html+='</div></div>';
+  // Complete button
+  html+='<div class="card" style="display:flex;align-items:center;justify-content:space-between">';
+  html+='<div><div style="font-size:13px;font-weight:600;margin-bottom:2px">Ready to mark this kit as done?</div><div style="font-size:12px;color:var(--muted)">You can always come back and review later.</div></div>';
+  html+='<button onclick="markKitComplete('+id+')" style="padding:10px 20px;background:'+(done?'var(--grn-d)':'white')+';color:'+(done?'white':'var(--grn-d)')+';border:2px solid var(--grn-d);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">'+(done?'✓ Completed':'Mark as completed')+'</button>';
+  html+='</div></div>';
+  var c=document.getElementById('kits-content');
+  if(c) c.innerHTML=html;
+}
+
+function toggleCheck(id,i){
+  if(!_checkedItems[id]) _checkedItems[id]=new Set();
+  if(_checkedItems[id].has(i)) _checkedItems[id].delete(i); else _checkedItems[id].add(i);
+  track('Kit checklist',kitDetails[id].title+' item '+(i+1));
+  openKit(id);
+}
+
+function markKitComplete(id){
+  if(_completedKits.has(id)) _completedKits.delete(id); else _completedKits.add(id);
+  track('Kit',(_completedKits.has(id)?'Completed':'Uncompleted')+': '+kitDetails[id].title);
+  openKit(id);
+}
+
+function closeKit(){
+  track('Kit','Back to all kits');
+  var c=document.getElementById('kits-content');
+  if(c){
+    c.innerHTML='<div style="font-family:\'DM Serif Display\',serif;font-size:22px;margin-bottom:6px">Support for you, before your first session</div><div style="font-size:13px;color:var(--muted);margin-bottom:20px;max-width:600px">These kits are designed to help you feel confident and prepared. Pick the one that feels most relevant and work through it at your own pace.</div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px"><div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--red)">'+(_completedKits.size)+'</div><div style="font-size:11px;color:var(--muted)">Completed</div></div><div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--amber)">'+Object.keys(_checkedItems).filter(function(k){return _checkedItems[k].size>0&&!_completedKits.has(parseInt(k));}).length+'</div><div style="font-size:11px;color:var(--muted)">In progress</div></div><div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--slm)">6</div><div style="font-size:11px;color:var(--muted)">Available</div></div><div class="card" style="text-align:center"><div style="font-size:26px;font-weight:700;color:var(--grn-d)">~2h</div><div style="font-size:11px;color:var(--muted)">Total if all done</div></div></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px" id="kits-grid"></div>';
+    buildKitsGrid();
+  }
+}
+
+// ── Teaching ──────────────────────────────────────────────────────────────────
+function buildTeaching(){
+  var scratch=[
+    {title:'My First Animation',level:'Beginner',time:'45–60 mins',desc:'Bring a character to life using movement, sounds, and simple event blocks.'},
+    {title:'Build a Story World',level:'Beginner',time:'30–45 mins',desc:'Create an interactive story with multiple scenes and characters that respond to clicks.'},
+    {title:'Design a Simple Game',level:'Intermediate',time:'60–90 mins',desc:'Build a basic game with a score counter, timer, and win/lose condition.'},
+    {title:'Make a Talking Character',level:'Intermediate',time:'45–60 mins',desc:'Program a character to respond to typed input with different responses.'}
+  ];
+  var python=[
+    {title:'Say Hello to the World',level:'Beginner',time:'20–30 mins',desc:'First lines of code — printing messages, using variables, and simple input.'},
+    {title:'Build a Number Cruncher',level:'Beginner',time:'30–45 mins',desc:'Use maths operators and user input to build a simple calculator.'},
+    {title:'The Guessing Game',level:'Intermediate',time:'45–60 mins',desc:'Build a number guessing game with hints and a limited number of attempts.'},
+    {title:'Make a Mini Quiz',level:'Intermediate',time:'45–60 mins',desc:'Create a quiz that scores answers and gives feedback.'}
+  ];
+  var web=[
+    {title:'My First Page',level:'Beginner',time:'30–45 mins',desc:'Write basic HTML from scratch — headings, paragraphs, links, and an image.'},
+    {title:'Make It Look Good',level:'Beginner',time:'30–45 mins',desc:'Add colours, fonts, and backgrounds to an existing HTML page.'},
+    {title:'Build a Profile Page',level:'Intermediate',time:'60 mins',desc:'Combine HTML and CSS to build a styled personal webpage.'}
+  ];
+  var pathways=[
+    {title:'Block Coding Pathway',sessions:'6 sessions',time:'6–8 hours',col:'var(--red)',desc:'A structured journey from first blocks to a complete project. Ideal for absolute beginners.'},
+    {title:'Text Coding Pathway',sessions:'6 sessions',time:'6–8 hours',col:'var(--grn-d)',desc:'Introduces text-based programming step by step — from printing text to building programs.'},
+    {title:'Web Making Pathway',sessions:'6 sessions',time:'6–8 hours',col:'#2563EB',desc:'From a blank page to a styled multi-section website. Great for visual learners.'},
+    {title:'Block to Text Bridge',sessions:'6 sessions',time:'6–8 hours',col:'var(--amber)',desc:'Helps learners who know block coding transition to writing text-based code.'}
+  ];
+  function actRow(a){
+    var lc=a.level==='Beginner'?'var(--grn-d)':a.level==='Intermediate'?'var(--amber)':'var(--red)';
+    return '<div style="display:flex;align-items:center;gap:14px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--border)">'+
+      '<div style="flex:1"><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">'+
+      '<span style="font-size:13px;font-weight:600;color:var(--slate)">'+a.title+'</span>'+
+      '<span style="font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:'+lc+'18;color:'+lc+'">'+a.level+'</span>'+
+      '<span style="font-size:10px;color:var(--muted)">⏱ '+a.time+'</span></div>'+
+      '<div style="font-size:12px;color:var(--muted)">'+a.desc+'</div></div>'+
+      '<button onclick="openTeachingActivity(\''+a.title.replace(/'/g,"\\'")+'\')" style="padding:7px 14px;background:white;color:var(--red);border:1.5px solid var(--red);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:\'DM Sans\',sans-serif">Open →</button>'+
+      '</div>';
+  }
+  var sl=document.getElementById('scratch-list'); if(sl) sl.innerHTML=scratch.map(actRow).join('');
+  var pl=document.getElementById('python-list'); if(pl) pl.innerHTML=python.map(actRow).join('');
+  var wl=document.getElementById('web-list'); if(wl) wl.innerHTML=web.map(actRow).join('');
+  var pw=document.getElementById('pathways-list');
+  if(pw) pw.innerHTML=pathways.map(function(p){
+    return '<div style="border:1.5px solid '+p.col+'40;border-radius:12px;padding:16px;background:'+p.col+'08">'+
+      '<div style="font-size:10px;font-weight:700;color:'+p.col+';letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px">'+p.sessions+' · '+p.time+'</div>'+
+      '<div style="font-size:13px;font-weight:700;color:var(--slate);margin-bottom:5px">'+p.title+'</div>'+
+      '<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:10px">'+p.desc+'</div>'+
+      '<button onclick="openTeachingActivity(\''+p.title.replace(/'/g,"\\'")+' pathway\')" style="padding:7px 14px;background:'+p.col+';color:white;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:\'DM Sans\',sans-serif">Start pathway →</button>'+
+      '</div>';
+  }).join('');
+}
+
+function openTeachingActivity(title){
+  track('Teaching material opened',title);
+  openModal('Activity: '+title,'<div style="padding:8px 0"><div style="text-align:center;margin-bottom:16px"><div style="font-size:36px;margin-bottom:8px">💻</div><div style="font-size:15px;font-weight:600;color:var(--slate)">'+title+'</div></div><div style="background:var(--bg);border-radius:10px;padding:14px 16px;margin-bottom:12px"><div style="font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px">What you will need</div><div style="font-size:12.5px;color:var(--slm);line-height:1.6">A device with a browser · No accounts required · Est. 45–60 mins</div></div><div style="background:var(--bg);border-radius:10px;padding:14px 16px;margin-bottom:12px"><div style="font-size:11px;font-weight:700;color:var(--red);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px">What learners will make</div><div style="font-size:12.5px;color:var(--slm);line-height:1.6">A complete, working project they can save and share. Full step-by-step instructions included.</div></div><div style="background:var(--red-l);border-radius:10px;padding:12px 16px;border-left:3px solid var(--red);font-size:12.5px;color:var(--slm)">🧪 Prototype note: In the full version this would open the complete activity guide.</div></div>');
+}
+
+// ── Messaging / channel ───────────────────────────────────────────────────────
+var emailContent={
+  starter:{subject:'Your first session idea is waiting 🎉',body:['Hi there 👋','It\'s been about three weeks since you registered — brilliant work getting started. We know the first sessions can feel uncertain, so here\'s something practical.'],actLabel:'This week\'s activity suggestion',actTitle:'Build a quiz in Scratch',actDesc:'No coding experience needed. Takes 45–60 minutes. Full step-by-step guide included.',actCol:'#C7053D',actBg:'#FCEEF3',cta1:'✓ Yes, I\'ll try this',cta2:'Already ran a session'},
+  pulse:{subject:'How is your Code Club going? 🌍',body:['Hi there 👋','Your club has been registered for 90 days — that\'s a real achievement. We\'d love to know how it\'s going.','You\'re part of a network of 7,494 clubs across 102 countries.'],actLabel:'Quick 30-second check-in',actTitle:'Is your Code Club still running?',actDesc:'One tap. Under 10 seconds. If you need support, resources, or just want to know what other clubs are doing — we\'re here.',actCol:'#5E8A27',actBg:'#EEF7E1',cta1:'✓ Yes, still running',cta2:'We\'ve paused for now'}
+};
+var smsText={
+  starter:'Hi 👋 It\'s been 3 weeks since you registered — great work!\n\nThis week: Build a quiz. No coding needed. One session.\n\nReply YES to get the guide, or DONE if you\'ve already run a session.\n→ [organisation].org/activity',
+  pulse:'Hi 👋 Your club has been running for 90 days 🎉\n\nQuick question: Is your club still running?\n\nReply YES to confirm, or PAUSED if you\'ve taken a break.\n→ [organisation].org/check-in'
+};
+var waText={
+  starter:'Hi 👋 It\'s been about 3 weeks — nice work getting started!\n\n🎮 *This week: Build a quiz*\nNo coding needed · 45–60 mins · full guide\n\nReply *YES* to get the guide, or *DONE* if you\'ve run a session 😊',
+  pulse:'Hi 👋 Your club has been running for *90 days* — brilliant 🎉\n\nYou\'re part of a global network of *7,494 clubs in 102 countries* 🌍\n\nReply *YES* (still running) or *PAUSED* — takes 5 seconds.'
+};
+
+function selectChannel(ch){
+  track('Messaging','Channel: '+ch);
+  var cols={email:'#C7053D',sms:'#2563EB',whatsapp:'#5E8A27'};
+  var bgs={email:'#FCEEF3',sms:'#DBEAFE',whatsapp:'#EEF7E1'};
+  ['email','sms','whatsapp'].forEach(function(k){
+    var c=document.getElementById('card-'+k); if(!c) return;
+    var active=k===ch;
+    c.style.border='2px solid '+(active?cols[k]:'var(--border)');
+    c.style.background=active?bgs[k]:'white';
+    var title=c.querySelector('div:nth-child(2)');
+    if(title) title.style.color=active?cols[k]:'var(--muted)';
+  });
+  var col=cols[ch]||'#C7053D';
+  var chLabel=ch==='email'?'Email':ch==='sms'?'SMS':'WhatsApp';
+  var html='<div class="card" style="margin-bottom:16px">';
+  html+='<div style="font-size:13px;font-weight:700;margin-bottom:3px">'+chLabel+' preview — both messages</div>';
+  html+='<div style="font-size:12px;color:var(--muted);margin-bottom:16px">Your Day 7, Day 14, and Day 30 messages shown here.</div>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">';
+  html+='<div><div style="text-align:center;margin-bottom:10px"><span style="background:'+col+'18;color:'+col+';font-size:11px;font-weight:700;padding:4px 12px;border-radius:99px">📩 Day 7 — Session Starter</span></div>'+buildMock(ch,'starter')+'</div>';
+  html+='<div><div style="text-align:center;margin-bottom:10px"><span style="background:#EEF7E1;color:#5E8A27;font-size:11px;font-weight:700;padding:4px 12px;border-radius:99px">🔔 Day 30 — Pulse Check</span></div>'+buildMock(ch,'pulse')+'</div>';
+  html+='</div></div>';
+  html+='<div class="card"><div style="font-size:13px;font-weight:700;margin-bottom:3px">Interactive flows</div>';
+  html+='<div style="font-size:12px;color:var(--muted);margin-bottom:14px">Tap through the full conversation as a participant would experience it.</div>';
+  html+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:13px">';
+  html+='<button onclick="openFlow(\'starter\')" style="padding:14px;background:'+col+'18;border:1.5px solid '+col+';border-radius:10px;text-align:left;cursor:pointer;font-family:DM Sans,sans-serif"><div style="font-size:10px;font-weight:700;color:'+col+';letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px">Day 7</div><div style="font-size:13px;font-weight:700;color:var(--slate)">Session Starter</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px">Full interactive conversation</div></button>';
+  html+='<button onclick="openFlow(\'starter14\')" style="padding:14px;background:#EFF6FF;border:1.5px solid #3B82F6;border-radius:10px;text-align:left;cursor:pointer;font-family:DM Sans,sans-serif"><div style="font-size:10px;font-weight:700;color:#2563EB;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px">Day 14</div><div style="font-size:13px;font-weight:700;color:var(--slate)">Session Check-in</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px">Full interactive conversation</div></button>';
+  html+='<button onclick="openFlow(\'pulse\')" style="padding:14px;background:#EEF7E1;border:1.5px solid #8CC04B;border-radius:10px;text-align:left;cursor:pointer;font-family:DM Sans,sans-serif"><div style="font-size:10px;font-400;color:#5E8A27;letter-spacing:.07em;text-transform:uppercase;margin-bottom:4px">Day 30</div><div style="font-size:13px;font-weight:700;color:var(--slate)">Pulse Check</div><div style="font-size:11.5px;color:var(--muted);margin-top:3px">Full interactive conversation</div></button>';
+  html+='</div></div>';
+  var p=document.getElementById('channel-preview'); if(p) p.innerHTML=html;
+}
+
+function buildMock(ch,type){
+  if(ch==='email'){
+    var c=emailContent[type]; var col=c.actCol;
+    return '<div class="email-wrap"><div class="email-tb"><div class="dot" style="background:#FF5F57"></div><div class="dot" style="background:#FEBC2E"></div><div class="dot" style="background:#28C840"></div><span style="margin-left:auto;font-size:11px;color:var(--muted)">Inbox</span></div>'+
+      '<div style="padding:14px 18px 12px;border-bottom:1px solid var(--border)"><div style="font-size:15px;font-weight:700;margin-bottom:8px">'+c.subject+'</div>'+
+      '<div style="display:flex;align-items:center;gap:8px"><div style="width:32px;height:32px;border-radius:50%;background:'+col+';display:flex;align-items:center;justify-content:center;color:white;font-size:11px;font-weight:700;flex-shrink:0">CC</div>'+
+      '<div><div style="font-size:12px;font-weight:600">[Organisation]</div><div style="font-size:10.5px;color:var(--muted)">hello@organisationname.org</div></div><span style="margin-left:auto;font-size:11px;color:var(--muted)">Today</span></div></div>'+
+      '<div style="padding:16px 18px">'+c.body.map(function(t){return '<p style="font-size:13.5px;color:var(--slate);line-height:1.65;margin-bottom:11px">'+t+'</p>';}).join('')+
+      '<div class="act-card" style="background:'+c.actBg+';border-color:'+col+'"><div style="font-size:9.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:'+col+';margin-bottom:4px">'+c.actLabel+'</div>'+
+      '<div style="font-size:13.5px;font-weight:700;color:var(--slate);margin-bottom:3px">'+c.actTitle+'</div>'+
+      '<div style="font-size:12px;color:var(--slm);line-height:1.5">'+c.actDesc+'</div></div>'+
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">'+
+      '<button onclick="track(\'Email '+type+'\',\''+c.cta1+'\')" style="padding:9px 16px;background:'+col+';color:white;border:none;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+c.cta1+'</button>'+
+      '<button onclick="track(\'Email '+type+'\',\''+c.cta2+'\')" style="padding:9px 16px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:8px;font-size:12.5px;cursor:pointer;font-family:\'DM Sans\',sans-serif">'+c.cta2+'</button>'+
+      '</div></div></div>';
+  }
+  var col=type==='starter'?'#C7053D':'#5E8A27';
+  var text=ch==='sms'?smsText[type]:waText[type];
+  var replies=type==='starter'?['YES','DONE','More info']:['YES','PAUSED','Need help'];
+  if(ch==='sms'){
+    return '<div class="phone"><div class="sms-screen"><div class="ph-sbar-d"><span>9:41</span><span>●●● 5G</span></div>'+
+      '<div style="background:#F0F0F0;padding:6px 13px 11px;text-align:center;border-bottom:1px solid rgba(0,0,0,.08)">'+
+      '<div style="width:38px;height:38px;border-radius:50%;background:'+col+';margin:0 auto 4px;display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:700">CC</div>'+
+      '<div style="font-size:13px;font-weight:600">[Organisation]</div></div>'+
+      '<div class="ph-msgs"><div class="sms-bub">'+text.replace(/\n/g,'<br>')+'<div style="font-size:10px;color:#999;margin-top:3px">Today 10:14am</div></div></div>'+
+      '<div class="ph-chips">'+replies.map(function(r){return '<button class="chip" style="color:'+col+';border-color:'+col+'" onclick="track(\'SMS '+type+'\',\'Reply: '+r+'\')">'+r+'</button>';}).join('')+'</div>'+
+      '<div class="ph-bar"><div class="ph-in">Text message</div><div style="width:30px;height:30px;border-radius:50%;background:'+col+';display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></div></div>'+
+      '</div></div>';
+  }
+  return '<div class="phone"><div class="wa-screen"><div class="ph-sbar-g"><span>9:41</span><span>●●● 5G</span></div>'+
+    '<div style="background:var(--red-d);padding:6px 13px 11px;display:flex;align-items:center;gap:9px">'+
+    '<span style="color:white;font-size:18px">‹</span>'+
+    '<div style="width:36px;height:36px;border-radius:50%;background:'+col+';display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:700;flex-shrink:0">CC</div>'+
+    '<div style="flex:1"><div style="font-size:13px;font-weight:600;color:white">[Organisation]</div><div style="font-size:10px;color:rgba(255,255,255,.7)">Official · tap to verify ✓</div></div></div>'+
+    '<div class="ph-msgs" style="background:#E5DDD5"><div style="align-self:center;font-size:10px;color:#667781;background:rgba(255,255,255,.7);border-radius:8px;padding:2px 9px;margin-bottom:4px">Today</div>'+
+    '<div class="wa-bub">'+text.replace(/\n/g,'<br>')+'<div style="font-size:9.5px;color:#999;text-align:right;margin-top:4px">10:14 ✓✓</div></div></div>'+
+    '<div class="ph-chips" style="background:#E5DDD5">'+replies.map(function(r){return '<button class="chip" style="color:'+col+';border-color:'+col+'" onclick="track(\'WhatsApp '+type+'\',\'Reply: '+r+'\')">'+r+'</button>';}).join('')+'</div>'+
+    '<div class="ph-bar" style="background:#F0F0F0"><div class="ph-in">Message</div><div style="width:30px;height:30px;border-radius:50%;background:#5E8A27;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="12" height="12" viewBox="0 0 24 24" fill="white"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg></div></div>'+
+    '</div></div>';
+}
+
+// ── Flow ──────────────────────────────────────────────────────────────────────
+var starterMsgs=[
+  {text:'Hi Alex 👋 You\'re approaching your first Club session. Answer a few quick questions and we\'ll suggest the right support kits.',replies:['Start']},
+  {text:'Will your first session be online or in person?',replies:['Online','In person','Not sure yet']},
+  {text:'What would you like your first session to feel like?',replies:['Fun and social','Structured and calm','Beginner-friendly','Project-based','Not sure yet']},
+  {text:'Do you have teaching or facilitation experience?',replies:['Yes, a lot','Some','Not really']},
+  {text:'What support would help you most?',replies:['Help teaching code','Help managing the group','Help planning','Help explaining activities','No support needed']},
+  {text:'Would you like help writing a question for the Common Room?',replies:['Yes','Maybe later','No']},
+  {text:'Thanks. Based on your answers, we\'ve added recommended kits to your dashboard.',replies:[]},
+  {text:'Recommended for you:\n• First Session Plan Kit\n• Social Confidence Kit\n• Code Teaching Kit\n• Common Room Question Kit',replies:[]},
+  {text:'You can open these on the Club Leaders website. Your dashboard will show your progress.',replies:[],actions:['Open dashboard','View recommended kits','Ask the Common Room']}
+];
+var pulseMsgs=[
+  {text:'Hi Alex 👋 It\'s been about 30 days since you became a Club Leader. How are things going?',replies:['Start Pulse Check']},
+  {text:'Has your first Club session taken place?',replies:['Yes, it went well','Yes, it was challenging','Not yet','I need help getting started']},
+  {text:'How has your overall experience been?',replies:['Very positive','Mostly positive','Mixed','Difficult','Not started yet']},
+  {text:'What would help you most right now?',replies:['Help with teaching','Help planning sessions','Help with engagement','Help with confidence','Managing well']},
+  {text:'Would you like a suggested teaching plan?',replies:['Yes, show me a plan','Maybe later','No thanks']},
+  {text:'Thanks. We\'ve saved your Pulse Check and updated your dashboard with a suggested plan.',replies:[]},
+  {text:'Your suggested 4-session plan:\n• Session 1: Welcome + beginner-friendly activity\n• Session 2: Simple guided coding project\n• Session 3: Pair or group coding challenge\n• Session 4: Creative project + reflection',replies:[]},
+  {text:'Support kits added to your dashboard:\n• Next Session Planning Kit\n• Learner Engagement Kit\n• Technical Troubleshooting Kit\n• Confidence Support Kit',replies:[]},
+  {text:'Open the Club Leaders website to view your teaching plan and recommended kits.',replies:[],actions:['Open dashboard','Open teaching plan','Ask for support']}
+];
+
+var _fType,_fStep=0,_fShown=[],_fReplies={};
+
+function openFlow(type){
+  _prevScreen='messaging';
+  _fType=type; _fStep=0; _fShown=[0]; _fReplies={};
+  var col=type==='starter'?'#C7053D':'#5E8A27';
+  document.getElementById('flow-title').textContent=(type==='starter'?'Day 7 — Session Starter':'Day 30 — Pulse Check')+' · Interactive';
+  document.getElementById('flow-wa-top').style.background=col;
+  document.getElementById('flow-wa-top').innerHTML='<span>9:41</span><span>●●● 5G</span>';
+  document.getElementById('flow-wa-hdr').style.background=col;
+  document.getElementById('flow-wa-hdr').innerHTML='<span style="color:white;font-size:18px;cursor:pointer" onclick="goBack()">‹</span><div style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;color:white;font-size:12px;font-weight:700;flex-shrink:0">'+(type==='starter'?'14':'30')+'</div><div style="flex:1"><div style="font-size:13px;font-weight:600;color:white">[Organisation]</div><div style="font-size:10px;color:rgba(255,255,255,.7)">'+(type==='starter'?'Day 7 check-in':'Day 30 Pulse Check')+'</div></div>';
+  renderFlow();
+  showScreen('flow');
+  track('Flow',type+' started');
+}
+
+function renderFlow(){
+  var msgs=_fType==='starter'?starterMsgs:pulseMsgs;
+  var col=_fType==='starter'?'#C7053D':'#5E8A27';
+  var c=document.getElementById('flow-msgs');
+  if(!c) return;
+  c.innerHTML='<div class="date-chip">Today</div>';
+  _fShown.forEach(function(i){
+    var m=msgs[i],rep=_fReplies[i];
+    var html='<div style="align-self:flex-start;max-width:90%;margin-bottom:3px"><div style="background:white;border-radius:8px 8px 8px 2px;padding:8px 11px;font-size:12px;line-height:1.55;color:#111;box-shadow:0 1px 2px rgba(0,0,0,.1);white-space:pre-line">'+m.text+'</div><div style="font-size:9.5px;color:#999;margin-top:3px;padding-left:2px">now ✓✓</div></div>';
+    if(rep) html+='<div class="u-bub"><div class="u-bub-in">'+rep+'</div></div>';
+    if(i===_fStep&&!rep&&m.replies&&m.replies.length>0){
+      html+='<div style="display:flex;flex-wrap:wrap;gap:5px;margin:3px 0">';
+      m.replies.forEach(function(r){html+='<button onclick="fReply(\''+r.replace(/'/g,"\\'")+'\',' +i+')" style="padding:5px 11px;background:white;color:'+col+';border:1.5px solid '+col+';border-radius:14px;font-size:11.5px;cursor:pointer;font-weight:500;font-family:DM Sans,sans-serif">'+r+'</button>';});
+      html+='</div>';
+    }
+    if(m.actions&&i===_fStep){
+      html+='<div style="display:flex;flex-direction:column;gap:5px;margin-top:5px">';
+      m.actions.forEach(function(a){html+='<button onclick="fAction(\''+a+'\')" style="padding:8px 13px;background:'+col+';color:white;border:none;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:space-between;font-family:DM Sans,sans-serif">'+a+' →</button>';});
+      html+='</div>';
+    }
+    c.innerHTML+=html;
+  });
+  c.scrollTop=c.scrollHeight;
+}
+
+function fReply(reply,fromStep){
+  track('Flow ['+_fType+'] Q'+(fromStep+1),reply);
+  _fReplies[fromStep]=reply;
+  var msgs=_fType==='starter'?starterMsgs:pulseMsgs;
+  var next=fromStep+1;
+  if(next<msgs.length){setTimeout(function(){_fStep=next;_fShown.push(next);renderFlow();},300);}
+  else renderFlow();
+}
+
+function fAction(label){
+  track('Flow ['+_fType+'] Action',label);
+  if(label==='Open dashboard'){goTo('dashboard');return;}
+  if(label==='View recommended kits') openModal('Recommended kits','<div>'+['First Session Plan Kit','Social Confidence Kit','Code Teaching Kit','Common Room Question Kit'].map(function(k){return '<div style="display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)"><div style="width:8px;height:8px;border-radius:50%;background:var(--red)"></div><span style="font-size:13px;flex:1">'+k+'</span><button onclick="track(\'Kit opened\',\''+k+'\')" style="font-size:11px;color:var(--red);background:var(--red-l);border:none;padding:4px 10px;border-radius:6px;cursor:pointer;font-weight:600;font-family:\'DM Sans\',sans-serif">Open</button></div>';}).join('')+'</div>');
+  else if(label==='Open teaching plan') openModal('Your suggested teaching plan','<div>'+[{n:1,t:'Welcome + beginner-friendly starter activity'},{n:2,t:'Simple guided coding project'},{n:3,t:'Pair or group coding challenge'},{n:4,t:'Creative project + reflection'}].map(function(p){return '<div style="display:flex;gap:12px;margin-bottom:14px;align-items:flex-start"><div style="width:28px;height:28px;border-radius:50%;background:var(--grn-l);color:var(--grn-d);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">'+p.n+'</div><div><div style="font-size:11px;color:var(--muted);margin-bottom:2px">Session '+p.n+'</div><div style="font-size:13px;font-weight:500">'+p.t+'</div></div></div>';}).join('')+'</div>');
+  else openModal(label,'<div style="text-align:center;padding:16px 0"><div style="font-size:36px;margin-bottom:12px">💬</div><div style="font-size:14px;font-weight:500">Opening '+label+' on the Club Leaders website</div></div>');
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+function openModal(t,b){document.getElementById('modal-title').textContent=t;document.getElementById('modal-body').innerHTML=b;document.getElementById('modal').classList.add('open');}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+// ── Analytics ─────────────────────────────────────────────────────────────────
+var _aTab='s';
+function openAnalytics(){renderAnalytics();document.getElementById('a-modal').classList.add('open');}
+function switchTab(t){
+  _aTab=t;
+  document.getElementById('tab-s').className='a-tab '+(t==='s'?'a-on':'a-off');
+  document.getElementById('tab-l').className='a-tab '+(t==='l'?'a-on':'a-off');
+  renderAContent();
+}
+function renderAnalytics(){
+  var d=document.getElementById('uid-display'); if(d) d.textContent=_userLabel+' (this device)';
+  // analytics local
+  renderAContent();
+}
+function renderAContent(){
+  var el=document.getElementById('a-content'); if(!el) return;
+  if(_aTab==='s'){
+    var stats=getStats();
+    var cats=[...new Set(stats.map(function(s){return s.key.split(' › ')[0];}))];
+    if(!stats.length){el.innerHTML='<p style="font-size:13px;color:var(--muted)">No clicks yet. Interact with the prototype to see data here.</p>';return;}
+    var users=[...new Set(_log.map(function(l){return l.user||('P'+l.pid);}))];
+    var html='<div style="font-size:11px;color:var(--muted);margin-bottom:12px">Total: <strong>'+_log.length+'</strong> clicks · Users: <strong>'+users.length+'</strong></div>';
+    if(users.length>0){
+      html+='<div style="margin-bottom:16px"><div style="font-size:11px;font-weight:700;color:var(--red);letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px">Users detected</div>';
+      html+='<div style="display:flex;flex-wrap:wrap;gap:6px">';
+      users.forEach(function(u){var n=_log.filter(function(l){return(l.user||('P'+l.pid))===u;}).length;html+='<div style="background:var(--red-l);color:var(--red-d);border-radius:8px;padding:5px 12px;font-size:11.5px;font-weight:600">'+u+' <span style="font-weight:400;color:var(--muted)">'+n+' clicks</span></div>';});
+      html+='</div></div>';
+    }
+    cats.forEach(function(cat){
+      var items=stats.filter(function(s){return s.key.startsWith(cat+' › ');});
+      var mx=Math.max.apply(null,items.map(function(i){return i.total;}).concat([1]));
+      html+='<div style="margin-bottom:18px"><div style="font-size:11px;font-weight:700;color:var(--red);letter-spacing:.07em;text-transform:uppercase;margin-bottom:8px">'+cat+'</div>';
+      items.forEach(function(it){
+        var lbl=it.key.split(' › ')[1];
+        html+='<div style="margin-bottom:9px"><div style="display:flex;justify-content:space-between;margin-bottom:3px"><span style="font-size:12px;color:var(--slm)">'+lbl+'</span><span style="font-size:11px;color:var(--muted)">'+it.total+' click'+(it.total!==1?'s':'')+' · '+it.users+'p</span></div><div style="height:6px;background:var(--border);border-radius:99px;overflow:hidden"><div style="height:100%;width:'+Math.round(it.total/mx*100)+'%;background:linear-gradient(90deg,var(--red),var(--grn));border-radius:99px"></div></div></div>';
+      });
+      html+='</div>';
+    });
+    el.innerHTML=html;
+  } else {
+    var log=[..._log].reverse();
+    if(!log.length){el.innerHTML='<p style="font-size:13px;color:var(--muted)">No clicks yet.</p>';return;}
+    var html='<div class="lg" style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:6px"><span>#</span><span>User</span><span>Category</span><span>Action</span><span>Time</span></div>';
+    log.forEach(function(l,i){html+='<div class="lg" style="font-size:11px;color:var(--slm);padding:5px 0;border-bottom:1px solid var(--bg)"><span style="color:var(--muted)">'+(_log.length-i)+'</span><span class="p-badge">'+(l.user||('P'+l.pid))+'</span><span style="color:var(--muted)">'+l.category+'</span><span style="font-weight:500">'+l.label+'</span><span style="color:var(--muted)">'+l.time+'</span></div>';});
+    el.innerHTML=html;
+  }
+}
+function exportCSV(){
+  function q(v){return'"'+String(v).replace(/"/g,'""')+'"';}
+  var rows=[['User','Category','Label','Time']].concat(_log.map(function(l){return[l.user||l.pid,l.category,l.label,l.time];}));
+  var csv=rows.map(function(r){return r.map(q).join(',');}).join('\r\n');
+  var a=document.createElement('a'); a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv); a.download='clicks_'+new Date().toISOString().slice(0,10)+'.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+
+
+
+// ── Support Bot ───────────────────────────────────────────────────────────────
+var _botOpen=false;
+var _botLive=(new Date().getHours()>=9&&new Date().getHours()<17&&new Date().getDay()>0&&new Date().getDay()<6);
+function toggleBot(){
+  _botOpen=!_botOpen;
+  var p=document.getElementById('bot-panel'); if(p) p.className='bot-panel'+(_botOpen?' open':'');
+  if(_botOpen){
+    track('Support Bot','Opened');
+    var dot=document.getElementById('bot-dot'); if(dot) dot.className='bot-live-dot '+(_botLive?'bot-on':'bot-off');
+    var st=document.getElementById('bot-status'); if(st) st.textContent=_botLive?'Live now - replies in minutes':'Offline - leave a message, reply in 1 working day';
+  }
+}
+function botSend(){
+  var inp=document.getElementById('bot-in'); if(!inp||!inp.value.trim()) return;
+  var msg=inp.value.trim(); inp.value='';
+  botMsg(msg,'o'); track('Support Bot','Sent');
+  setTimeout(function(){botMsg(botReply(msg),'i');},700);
+}
+function botQ(text){ botMsg(text,'o'); track('Support Bot','Quick'); setTimeout(function(){botMsg(botReply(text),'i');},600); }
+function botMsg(text,dir){
+  var msgs=document.getElementById('bot-msgs'); if(!msgs) return;
+  var d=document.createElement('div'); d.className='bm-'+dir; d.textContent=text;
+  msgs.appendChild(d); msgs.scrollTop=msgs.scrollHeight;
+}
+function botReply(msg){
+  var m=msg.toLowerCase();
+  if(m.includes('first session')) return 'For your first session start with the Getting Ready to Teach kit on your dashboard. It takes about 20 minutes.';
+  if(m.includes('leave a message')||m.includes('offline')) return 'No problem. Type your message and email here and someone will reply within 1 working day.';
+  if(m.includes('technical')||m.includes('issue')) return 'Can you describe what is happening? You can also email hello@codeclub.org with a screenshot.';
+  if(m.includes('material')||m.includes('activity')) return 'All teaching materials are in the Teaching materials section on the left, with direct links to Raspberry Pi Foundation projects.';
+  if(m.includes('calendar')||m.includes('schedule')) return 'Go to Session Calendar on the left sidebar to schedule sessions and get 24-hour reminders.';
+  return _botLive?'Thanks for your message. A team member will pick this up shortly.':'Thanks - we will reply within 1 working day.';
+}
+
+// ── Video modal ───────────────────────────────────────────────────────────────
+function openVideoModal(){
+  var s='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" width="100%" height="100%">';
+  s+='<rect width="640" height="360" fill="#1a2744"/>';
+  s+='<rect y="270" width="640" height="90" fill="#3d5a1a"/>';
+  s+='<rect x="0" y="0" width="640" height="30" fill="#115740"/>';
+  s+='<text x="320" y="21" font-family="sans-serif" font-size="13" font-weight="bold" fill="white" text-anchor="middle">Code Club Leader Training</text>';
+  s+='<rect x="50" y="80" width="160" height="100" rx="6" fill="#1e3a2f" stroke="#5E8A27" stroke-width="2"/>';
+  s+='<text x="130" y="122" font-family="sans-serif" font-size="11" fill="#8CC04B" text-anchor="middle">Setting up</text>';
+  s+='<text x="130" y="138" font-family="sans-serif" font-size="11" fill="#8CC04B" text-anchor="middle">your space</text>';
+  s+='<circle cx="130" cy="95" r="10" fill="#FBBF24"/>';
+  s+='<rect x="240" y="80" width="160" height="100" rx="6" fill="#1e3a2f" stroke="#C7053D" stroke-width="2"/>';
+  s+='<text x="320" y="122" font-family="sans-serif" font-size="11" fill="#f87171" text-anchor="middle">Running the</text>';
+  s+='<text x="320" y="138" font-family="sans-serif" font-size="11" fill="#f87171" text-anchor="middle">activity</text>';
+  s+='<circle cx="320" cy="95" r="10" fill="#F97316"/>';
+  s+='<rect x="430" y="80" width="160" height="100" rx="6" fill="#1e3a2f" stroke="#D97706" stroke-width="2"/>';
+  s+='<text x="510" y="122" font-family="sans-serif" font-size="11" fill="#fcd34d" text-anchor="middle">When things</text>';
+  s+='<text x="510" y="138" font-family="sans-serif" font-size="11" fill="#fcd34d" text-anchor="middle">go wrong</text>';
+  s+='<circle cx="510" cy="95" r="10" fill="#60A5FA"/>';
+  s+='<text x="320" y="230" font-family="sans-serif" font-size="14" fill="rgba(255,255,255,.5)" text-anchor="middle">&#9654; Prototype animation — real video in final build</text>';
+  s+='<rect x="0" y="355" width="640" height="5" fill="rgba(255,255,255,.15)"/>';
+  s+='<rect x="0" y="355" width="0" height="5" fill="#8CC04B"><animate attributeName="width" from="0" to="640" dur="10s" repeatCount="indefinite"/></rect>';
+  s+='</svg>';
+  var body=
+    '<div style="border-radius:12px;overflow:hidden;margin-bottom:14px;background:#1a2744">'+s+'</div>'+
+    '<div style="background:var(--grn-l);border-left:3px solid var(--grn-d);border-radius:8px;padding:10px 14px;margin-bottom:14px;font-size:12px;color:var(--grn-d);line-height:1.5">'+
+    'Prototype stand-in. The real version will be a 2-minute RPF training video.</div>'+
+    '<div style="font-size:13px;font-weight:700;color:var(--slate);margin-bottom:10px">What the real video covers:</div>'+
+    '<div style="display:flex;flex-direction:column;gap:8px">'+
+    '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--bg);border-radius:9px;border:1px solid var(--border)"><span style="font-size:16px">&#128100;</span><div><div style="font-size:12.5px;font-weight:600">Welcoming young people</div><div style="font-size:11.5px;color:var(--muted)">Setting up your space and creating a welcoming atmosphere</div></div></div>'+
+    '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--bg);border-radius:9px;border:1px solid var(--border)"><span style="font-size:16px">&#128187;</span><div><div style="font-size:12.5px;font-weight:600">Running the activity</div><div style="font-size:11.5px;color:var(--muted)">Introducing an activity clearly with no coding experience needed</div></div></div>'+
+    '<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--bg);border-radius:9px;border:1px solid var(--border)"><span style="font-size:16px">&#128161;</span><div><div style="font-size:12.5px;font-weight:600">When things go wrong</div><div style="font-size:11.5px;color:var(--muted)">What to do if devices fail or learners get stuck</div></div></div>'+
+    '</div>';
+  openModal('How to run your first Code Club session',body);
+  track('Video','Opened');
+}
+
+// ── Calendar ──────────────────────────────────────────────────────────────────
+var _calY=2026,_calM=5;
+var _calEv=[{date:'2026-06-10',title:'First Code Club session',time:'15:30',type:'session',emoji:'&#128100;'},{date:'2026-06-17',title:'Prep time',time:'14:00',type:'prep',emoji:'&#128203;'},{date:'2026-06-24',title:'Second session',time:'15:30',type:'session',emoji:'&#128100;'}];
+var _calMo=['January','February','March','April','May','June','July','August','September','October','November','December'];
+var _calMoS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function buildCalendar(){renderCalGrid();renderCalUpcoming();}
+
+function renderCalGrid(){
+  var g=document.getElementById('cal-grid'); var lbl=document.getElementById('cal-lbl'); if(!g) return;
+  if(lbl) lbl.textContent=_calMo[_calM]+' '+_calY;
+  var first=(new Date(_calY,_calM,1).getDay()+6)%7;
+  var days=new Date(_calY,_calM+1,0).getDate();
+  var today=new Date(); var html='';
+  for(var i=0;i<first;i++) html+='<button class="cal-cell cal-other" disabled></button>';
+  for(var d=1;d<=days;d++){
+    var ds=_calY+'-'+String(_calM+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+    var isT=(d===today.getDate()&&_calM===today.getMonth()&&_calY===today.getFullYear());
+    var hasE=_calEv.some(function(e){return e.date===ds;});
+    var cls='cal-cell'+(isT?' cal-today':hasE?' cal-ev':'');
+    html+='<button class="'+cls+'" title="'+ds+'" onclick="calPick(this.title)">'+d+'</button>';
+  }
+  g.innerHTML=html;
+}
+
+function calPick(ds){
+  track('Calendar','Selected: '+ds);
+  var inp=document.getElementById('cal-date'); if(inp) inp.value=ds;
+}
+
+function calPrev(){if(_calM===0){_calM=11;_calY--;}else _calM--;renderCalGrid();}
+function calNext(){if(_calM===11){_calM=0;_calY++;}else _calM++;renderCalGrid();}
+
+function calAdd(){
+  var date=document.getElementById('cal-date'); var time=document.getElementById('cal-time');
+  var title=document.getElementById('cal-title'); var rep=document.getElementById('cal-rep');
+  var notes=document.getElementById('cal-notes');
+  if(!date||!date.value){alert('Please select a date');return;}
+  var typeLabels={session:'Session',prep:'Prep',training:'Training',review:'Review',other:'Event'};
+  var typeEmojis={session:'&#128100;',prep:'&#128203;',training:'&#127891;',review:'&#128202;',other:'&#128203;'};
+  var tLabel=(typeLabels[_calType]||'Session');
+  var defaultTitle=tLabel+': Code Club';
+  _calEv.push({date:date.value,title:(title&&title.value)||defaultTitle,time:(time&&time.value)||'15:30',type:_calType||'session',notes:(notes&&notes.value)||'',emoji:typeEmojis[_calType]||''});
+  track('Calendar','Added: '+(_calType||'session'));
+  renderCalGrid(); renderCalUpcoming();
+  if(title) title.value='';
+  var btn=event.target; var orig=btn.textContent; btn.textContent='Added!'; btn.style.background='var(--grn-d)';
+  setTimeout(function(){btn.textContent=orig;btn.style.background='';},2000);
+}
+
+function renderCalUpcoming(){
+  var el=document.getElementById('cal-upcoming'); if(!el) return;
+  var today=new Date().toISOString().slice(0,10);
+  var sorted=_calEv.filter(function(e){return e.date>=today;}).sort(function(a,b){return a.date.localeCompare(b.date);}).slice(0,5);
+  if(!sorted.length){el.innerHTML='<div style="font-size:12.5px;color:var(--muted);text-align:center;padding:16px 0">No sessions scheduled.</div>';return;}
+  el.innerHTML=sorted.map(function(e){
+    var d=new Date(e.date+'T00:00');
+    return '<div style="display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid var(--border)">'+
+      '<div style="width:40px;height:40px;border-radius:9px;background:var(--grn-l);display:flex;flex-direction:column;align-items:center;justify-content:center;flex-shrink:0">'+
+      '<div style="font-size:9px;font-weight:700;color:var(--grn-d)">'+_calMoS[d.getMonth()]+'</div>'+
+      '<div style="font-size:15px;font-weight:700;color:var(--grn-d)">'+d.getDate()+'</div></div>'+
+      '<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+e.title+'</div>'+
+      '<div style="font-size:11.5px;color:var(--muted)">'+(e.time||'Time TBC')+'</div></div>'+
+      '<button data-date="'+e.date+'" onclick="calRm(this.getAttribute(\'data-date\'))" style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px">x</button>'+
+      '</div>';
+  }).join('');
+}
+
+function calRm(date){
+  _calEv=_calEv.filter(function(e){return e.date!==date;});
+  renderCalGrid(); renderCalUpcoming();
+}
+
+// ── Teaching (real RPF links) ─────────────────────────────────────────────────
+function buildTeaching(){
+  var scratch=[
+    {title:'Scratch: Ghostbusters',level:'Beginner',time:'60 mins',desc:'Catch ghosts with a witch. Sprites, motion, and events.',url:'https://projects.raspberrypi.org/en/projects/ghostbusters'},
+    {title:'Scratch: Rock Band',level:'Beginner',time:'45 mins',desc:'Make musical instruments. Great first project for all ages.',url:'https://projects.raspberrypi.org/en/projects/rock-band'},
+    {title:'Scratch: Lost in Space',level:'Beginner',time:'60 mins',desc:'Animate a space scene with moving stars and a spaceship.',url:'https://projects.raspberrypi.org/en/projects/lost-in-space'},
+    {title:'Scratch: Boat Race',level:'Intermediate',time:'75 mins',desc:'A race game with obstacles. Uses sensing and game logic.',url:'https://projects.raspberrypi.org/en/projects/boat-race'}
+  ];
+  var python=[
+    {title:'Python: About Me',level:'Beginner',time:'30 mins',desc:'First steps in Python: printing text, variables, and user input.',url:'https://projects.raspberrypi.org/en/projects/about-me'},
+    {title:'Python: Turtle Race',level:'Beginner',time:'45 mins',desc:'A turtle racing game. Introduces loops and randomness.',url:'https://projects.raspberrypi.org/en/projects/turtle-race'},
+    {title:'Python: Team Chooser',level:'Intermediate',time:'45 mins',desc:'Random team generator using lists and the random module.',url:'https://projects.raspberrypi.org/en/projects/team-chooser'},
+    {title:'Python: Colourful Creations',level:'Intermediate',time:'60 mins',desc:'Create a colour dictionary. Introduces dictionaries and loops.',url:'https://projects.raspberrypi.org/en/projects/colourful-creations'}
+  ];
+  var web=[
+    {title:'Web: Build a Website',level:'Beginner',time:'60 mins',desc:'Write your first HTML page with headings, paragraphs, images.',url:'https://projects.raspberrypi.org/en/projects/build-a-website'},
+    {title:'Web: Wanted!',level:'Beginner',time:'45 mins',desc:'Design a wanted poster using HTML and CSS.',url:'https://projects.raspberrypi.org/en/projects/wanted'},
+    {title:'Web: Sunrise',level:'Intermediate',time:'60 mins',desc:'Animated sunrise scene using CSS animations.',url:'https://projects.raspberrypi.org/en/projects/sunrise'}
+  ];
+  var pathways=[
+    {title:'Introduction to Scratch',sessions:'6 sessions',col:'var(--red)',desc:'From first blocks to a complete project. Aligned with Code Club curriculum.',url:'https://projects.raspberrypi.org/en/pathways/scratch-intro'},
+    {title:'Introduction to Python',sessions:'6 sessions',col:'var(--grn-d)',desc:'Text-based coding from scratch. Variables, loops, functions.',url:'https://projects.raspberrypi.org/en/pathways/python-intro'},
+    {title:'More Scratch',sessions:'6 sessions',col:'#2563EB',desc:'For learners ready to go further with events, clones, and game logic.',url:'https://projects.raspberrypi.org/en/pathways/more-scratch'},
+    {title:'Web Design for Beginners',sessions:'6 sessions',col:'var(--amber)',desc:'From a blank page to a styled multi-section website.',url:'https://projects.raspberrypi.org/en/pathways/web-design'}
+  ];
+  function actRow(a){
+    var lc=a.level==='Beginner'?'var(--grn-d)':a.level==='Intermediate'?'var(--amber)':'var(--red)';
+    var rpf=a.url?('<a href="'+a.url+'" target="_blank" style="padding:6px 11px;background:var(--grn-l);color:var(--grn-d);border:1.5px solid var(--grn);border-radius:7px;font-size:11.5px;font-weight:600;font-family:DM Sans,sans-serif;text-decoration:none;white-space:nowrap">Open on RPF</a>'):'';
+    return '<div style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--border);margin-bottom:6px">'+
+      '<div style="flex:1"><div style="display:flex;align-items:center;gap:8px;margin-bottom:3px">'+
+      '<span style="font-size:13px;font-weight:600;color:var(--slate)">'+a.title+'</span>'+
+      '<span style="font-size:9.5px;font-weight:700;padding:1px 7px;border-radius:99px;background:'+lc+'18;color:'+lc+'">'+a.level+'</span>'+
+      '<span style="font-size:10px;color:var(--muted)">'+a.time+'</span></div>'+
+      '<div style="font-size:12px;color:var(--muted)">'+a.desc+'</div></div>'+
+      '<div style="display:flex;gap:5px;flex-shrink:0">'+
+      '<button onclick="openTeachingActivity(\''+a.title+'\')" style="padding:6px 11px;background:white;color:var(--red);border:1.5px solid var(--red);border-radius:7px;font-size:11.5px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:DM Sans,sans-serif">Preview</button>'+
+      rpf+'</div></div>';
+  }
+  var sl=document.getElementById('scratch-list'); if(sl) sl.innerHTML=scratch.map(actRow).join('');
+  var pl=document.getElementById('python-list'); if(pl) pl.innerHTML=python.map(actRow).join('');
+  var wl=document.getElementById('web-list'); if(wl) wl.innerHTML=web.map(actRow).join('');
+  var pw=document.getElementById('pathways-list');
+  if(pw) pw.innerHTML=pathways.map(function(p){
+    return '<div style="border:1.5px solid '+p.col+'40;border-radius:12px;padding:16px;background:'+p.col+'08;margin-bottom:10px">'+
+      '<div style="font-size:10px;font-weight:700;color:'+p.col+';text-transform:uppercase;margin-bottom:4px">'+p.sessions+'</div>'+
+      '<div style="font-size:13px;font-weight:700;color:var(--slate);margin-bottom:5px">'+p.title+'</div>'+
+      '<div style="font-size:11.5px;color:var(--muted);line-height:1.5;margin-bottom:10px">'+p.desc+'</div>'+
+      '<div style="display:flex;gap:8px">'+
+      '<button onclick="openTeachingActivity(\''+p.title+'\')" style="padding:7px 14px;background:'+p.col+';color:white;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">Preview</button>'+
+      '<a href="'+p.url+'" target="_blank" style="padding:7px 14px;background:white;color:'+p.col+';border:1.5px solid '+p.col+';border-radius:7px;font-size:12px;font-weight:600;font-family:DM Sans,sans-serif;text-decoration:none">Open on RPF</a>'+
+      '</div></div>';
+  }).join('');
+}
+
+// ── Session type question ─────────────────────────────────────────────────────
+function chooseSessionType(type){
+  track('Session type',type);
+  ['inperson','online','combo'].forEach(function(t){
+    var el=document.getElementById('stype-'+t);
+    if(!el) return;
+    el.style.border=t===type?'2px solid var(--red)':'2px solid var(--border)';
+    el.style.background=t===type?'var(--red-l)':'';
+  });
+  var vp=document.getElementById('venue-prompt');
+  if(vp) vp.style.display=(type==='inperson'||type==='combo')?'block':'none';
+  var rec=document.getElementById('session-kit-rec');
+  var recContent=document.getElementById('session-kit-rec-content');
+  if(!rec||!recContent) return;
+  var kits={
+    inperson:{icon:'🏫',col:'var(--grn-d)',bg:'var(--grn-l)',border:'var(--grn)',title:'Running an in-person session',desc:'Venue checklist, safeguarding, choosing your first project, and session structure.',kit:0},
+    online:{icon:'💻',col:'var(--red)',bg:'var(--red-l)',border:'#f5a0b5',title:'Running an online session',desc:'Safe online tools, parental consent, safeguarding, and browser-based projects.',kit:1},
+    combo:{icon:'🔀',col:'var(--muted)',bg:'var(--bg)',border:'var(--border)',title:'Both kits apply to you',desc:'As you are running a mix, open both self-help kits to cover in-person and online requirements.',kit:null}
+  };
+  var k=kits[type];
+  var html='<div style="display:flex;align-items:center;gap:14px;padding:12px 14px;background:'+k.bg+';border:1.5px solid '+k.border+';border-radius:10px;cursor:pointer" onclick="goTo(\'kits\')">';
+  html+='<div style="font-size:24px">'+k.icon+'</div>';
+  html+='<div style="flex:1"><div style="font-size:13px;font-weight:700;color:var(--slate);margin-bottom:3px">'+k.title+'</div>';
+  html+='<div style="font-size:11.5px;color:var(--muted)">'+k.desc+'</div></div>';
+  html+='<div style="font-size:12px;font-weight:700;color:'+k.col+';white-space:nowrap">Open kit →</div></div>';
+  recContent.innerHTML=html;
+  rec.style.display='block';
+}
+
+// ── Timeline (clickable steps) ────────────────────────────────────────────────
+function buildTimeline(){
+  var el=document.getElementById('timeline'); if(!el) return;
+  var steps=[
+    {day:'0',  emoji:'&#10003;', label:'Confirmed',            sublabel:'Welcome email', col:'var(--grn-d)', done:true,    checklist:['Your Code Club account is active','Dashboard is set up','Self-help kits are available','Preferred contact method confirmed — you chose this in your first check-in email from us. We will reach out via your chosen channel for all future check-ins.']},
+    {day:'7',  emoji:'&#128172;',label:'First Session Starter', sublabel:'1st check-in',  col:'var(--red)',   current:true, checklist:['Watch the setup video','Choose your first activity','Complete the Getting Ready kit','Schedule your session date']},
+    {day:'14', emoji:'&#128203;',label:'Session Check-in',       sublabel:'2nd check-in',  col:'var(--blue)',  checklist:['Confirm your session date is set','Tell us your session format','Receive your personalised support kits']},
+    {day:'30', emoji:'&#128202;',label:'Pulse Check',           sublabel:'3rd check-in',  col:'var(--amber)', checklist:['Run your first session','Reply to your Day 14 check-in','Tell us how it went']},
+    {day:'90', emoji:'&#128274;',label:'3-Month Review',        sublabel:'',              col:'var(--blue)',  locked:true,  checklist:['Complete 3 sessions','Open at least 2 self-help kits','Reply to your Day 30 pulse check']},
+    {day:'180',emoji:'&#11088;', label:'Growing Leader',        sublabel:'',              col:'#7C3AED',      locked:true,  checklist:['Complete 6 sessions','Share your experience in the community','Unlock advanced teaching resources']},
+    {day:'...',emoji:'&#9855;',  label:'Ongoing Support',       sublabel:'',              col:'var(--grn-d)', locked:true,  checklist:['Support is always available','Access the full resource library','Connect with other leaders']}
+  ];
+  var html='<div style="overflow-x:auto;padding-bottom:4px"><div style="display:flex;align-items:flex-start;min-width:540px;position:relative">';
+  html+='<div style="position:absolute;top:27px;left:27px;right:27px;height:2px;background:linear-gradient(90deg,var(--grn-d) 8%,var(--red) 22%,var(--blue) 36%,var(--amber) 50%,#d1d5db 62%);z-index:0"></div>';
+  steps.forEach(function(s,i){
+    var bg=s.done?'var(--grn-d)':s.current?'var(--red)':s.locked?'#d1d5db':'var(--amber)';
+    var tc=s.done?'var(--grn-d)':s.current?'var(--red)':s.locked?'var(--muted)':'var(--amber)';
+    var clickable=!s.locked;
+    html+='<div style="flex:1;display:flex;flex-direction:column;align-items:center;position:relative;z-index:1;cursor:'+(clickable?'pointer':'default')+'" '+(clickable?'onclick="showStepModal('+i+')"':'')+' title="'+(clickable?'Click to see checklist':s.label)+'">';
+    html+='<div style="width:54px;height:54px;border-radius:50%;background:'+bg+';display:flex;align-items:center;justify-content:center;font-size:'+(s.locked?'14':'18')+'px;color:white;transition:transform .15s;box-shadow:'+(s.current?'0 0 0 4px rgba(199,5,61,.15)':'none')+'">'+(s.locked?'&#128274;':s.emoji)+'</div>';
+    html+='<div style="font-size:10px;font-weight:700;color:'+tc+';margin-top:5px">Day '+s.day+'</div>';
+    html+='<div style="font-size:11px;font-weight:600;color:'+tc+';text-align:center;line-height:1.3;margin-top:2px;max-width:80px">'+s.label+'</div>';
+    if(s.sublabel) html+='<div style="font-size:9.5px;color:var(--muted);text-align:center;margin-top:2px">'+s.sublabel+'</div>';
+    if(s.current) html+='<div style="margin-top:4px;background:var(--red);color:white;font-size:9px;font-weight:700;padding:2px 7px;border-radius:99px">Now</div>';
+    if(clickable&&!s.done) html+='<div style="margin-top:4px;font-size:9px;color:'+tc+'">&#8595; tap for steps</div>';
+    if(s.locked) html+='<div style="margin-top:4px;font-size:9px;color:var(--muted)">Unlock</div>';
+    html+='</div>';
+  });
+  html+='</div></div>';
+  el.innerHTML=html;
+  window._tlSteps=steps;
+}
+
+function showStepModal(i){
+  var steps=window._tlSteps||[]; if(!steps[i]) return;
+  var s=steps[i];
+  var col=s.done?'var(--grn-d)':s.current?'var(--red)':'var(--amber)';
+  var bgHdr=s.done?'var(--grn-l)':s.current?'var(--red-l)':'var(--amber-l)';
+  var html='<div>';
+  html+='<div style="display:flex;align-items:center;gap:12px;background:'+bgHdr+';padding:14px 18px;border-radius:10px;margin-bottom:16px">';
+  html+='<div style="width:44px;height:44px;border-radius:50%;background:'+col+';color:white;display:flex;align-items:center;justify-content:center;font-size:20px">'+s.emoji+'</div>';
+  html+='<div><div style="font-size:10px;font-weight:700;color:'+col+';text-transform:uppercase">Day '+s.day+'</div><div style="font-size:16px;font-weight:700;color:var(--slate)">'+s.label+'</div></div></div>';
+  html+='<div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--slate)">Steps to complete this stage:</div>';
+  s.checklist.forEach(function(step,j){
+    html+='<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--bg);border-radius:10px;border:1px solid var(--border);margin-bottom:8px">';
+    html+='<div style="width:24px;height:24px;border-radius:50%;background:'+(s.done?col:'var(--border)')+';color:white;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0">'+(s.done?'&#10003;':(j+1))+'</div>';
+    html+='<span style="font-size:13px;color:var(--slate)'+(s.done?';text-decoration:line-through;color:var(--muted)':'')+'">'+step+'</span>';
+    html+='</div>';
+  });
+  if(s.current){
+    html+='<div style="display:flex;gap:8px;margin-top:12px">';
+    html+='<button onclick="goTo(&quot;kits&quot;);closeModal();track(&quot;Journey&quot;,&quot;Kits&quot;)" class="btn-r" style="flex:1;padding:10px">Open support kits &#8594;</button>';
+    html+='<button onclick="goTo(&quot;teaching&quot;);closeModal();track(&quot;Journey&quot;,&quot;Teaching&quot;)" class="btn-o" style="flex:1;padding:10px">Browse activities</button>';
+    html+='</div>';
+  }
+  html+='</div>';
+  track('Journey','Step: '+s.label);
+  openModal(s.label,html);
+}
+
+// ── Frequency bot ─────────────────────────────────────────────────────────────
+var _freqData={
+  weekly:{label:'Every week',col:'var(--grn-d)',kits:[
+    {id:1,icon:'⭐',bg:'#FCEEF3',title:'Getting Ready to Teach Kit',why:'Run through this before your first session — then use it as a quick checklist each week'},
+    {id:4,icon:'📚',bg:'#EEF7E1',title:'Materials Orientation Kit',why:'Know where everything is so each week you can get set up in under 10 minutes'},
+    {id:2,icon:'🛠',bg:'#EEF7E1',title:'First Session Planning Kit',why:'Use this to prepare each new session — structure and activities'}
+  ]},
+  fortnightly:{label:'Every 2 weeks',col:'var(--blue)',kits:[
+    {id:1,icon:'⭐',bg:'#FCEEF3',title:'Getting Ready to Teach Kit',why:'Review between sessions to stay confident and prepared'},
+    {id:2,icon:'🛠',bg:'#EEF7E1',title:'First Session Planning Kit',why:'Plan activities for each fortnightly session in advance'},
+    {id:5,icon:'🎯',bg:'#EEF3FE',title:'Beginner Coding Confidence Kit',why:'Build your coding confidence over the longer gaps between sessions'}
+  ]},
+  monthly:{label:'Monthly',col:'var(--amber)',kits:[
+    {id:2,icon:'🛠',bg:'#EEF7E1',title:'First Session Planning Kit',why:'Each monthly session needs a full plan — start here'},
+    {id:5,icon:'🎯',bg:'#EEF3FE',title:'Beginner Coding Confidence Kit',why:'Monthly gaps mean you may need a refresh — this kit helps'},
+    {id:3,icon:'💡',bg:'#FEF9EE',title:'Managing a Room Kit',why:'Monthly sessions often have varied attendance — this covers it'}
+  ]},
+  quarterly:{label:'Occasionally',col:'var(--red)',kits:[
+    {id:2,icon:'🛠',bg:'#EEF7E1',title:'First Session Planning Kit',why:'Each session needs a self-contained plan when you run occasionally'},
+    {id:3,icon:'💡',bg:'#FEF9EE',title:'Managing a Room Kit',why:'Occasional sessions often include new attendees — be prepared'},
+    {id:6,icon:'🤝',bg:'#FCEEF3',title:'Inclusion and Safeguarding Kit',why:'Essential reading especially for one-off or holiday events'}
+  ]}
+};
+var _freqChosen=null;
+
+function onSessionCountInput(val){
+  var hint=document.getElementById('session-count-hint'); if(!hint) return;
+  var n=parseInt(val);
+  if(!n||n<1){hint.style.display='none';return;}
+  var msg='';
+  if(n<=3) msg='Perfect for getting started. We will show you the most essential kits to get your first '+n+' sessions right.';
+  else if(n<=6) msg='A solid short programme. We will suggest kits to help you plan and stay consistent across '+n+' sessions.';
+  else if(n<=12) msg='A full term of sessions. We will highlight kits covering progression, room management, and keeping learners engaged.';
+  else msg='An ongoing programme. We will show you all kits including advanced teaching and inclusion resources.';
+  hint.textContent=msg; hint.style.display='block';
+}
+
+function applySessionCount(){
+  var inp=document.getElementById('session-count-input');
+  var n=parseInt(inp&&inp.value);
+  if(!n||n<1){alert('Please enter a number of sessions');return;}
+  track('Session count','Entered: '+n);
+  var res=document.getElementById('freq-result'); if(!res) return;
+
+  // Determine kit recommendations based on count
+  var kits=[];
+  if(n<=3){
+    kits=[
+      {id:1,icon:'⭐',bg:'var(--red-l)',col:'var(--red)',title:'Getting Ready to Teach',why:'Essential starting point for any leader — covers the basics for your first sessions'},
+      {id:2,icon:'🛠',bg:'var(--grn-l)',col:'var(--grn-d)',title:'First Session Planning',why:'Helps you plan a clear, enjoyable first session that young people will want to come back to'},
+      {id:4,icon:'📚',bg:'var(--blue-l)',col:'var(--blue)',title:'Materials Orientation',why:'Know where everything is so you can focus on the young people, not the tech'}
+    ];
+  } else if(n<=6){
+    kits=[
+      {id:1,icon:'⭐',bg:'var(--red-l)',col:'var(--red)',title:'Getting Ready to Teach',why:'Review this before each session — it keeps you confident and prepared'},
+      {id:3,icon:'💡',bg:'var(--amber-l)',col:'var(--amber)',title:'Managing a Room',why:'As you run more sessions you will need to handle varied energy levels and behaviour'},
+      {id:5,icon:'🎯',bg:'var(--blue-l)',col:'var(--blue)',title:'Beginner Coding Confidence',why:'Build your own coding confidence so you can answer questions from learners'}
+    ];
+  } else if(n<=12){
+    kits=[
+      {id:3,icon:'💡',bg:'var(--amber-l)',col:'var(--amber)',title:'Managing a Room',why:'Essential for maintaining energy and focus across a full term of sessions'},
+      {id:5,icon:'🎯',bg:'var(--blue-l)',col:'var(--blue)',title:'Beginner Coding Confidence',why:'Learners will progress — you need to stay ahead of them'},
+      {id:6,icon:'🤝',bg:'var(--red-l)',col:'var(--red)',title:'Inclusion and Safeguarding',why:'Vital reading for anyone running regular sessions with young people'}
+    ];
+  } else {
+    kits=[
+      {id:3,icon:'💡',bg:'var(--amber-l)',col:'var(--amber)',title:'Managing a Room',why:'Long-term leaders need strong room management skills'},
+      {id:5,icon:'🎯',bg:'var(--blue-l)',col:'var(--blue)',title:'Beginner Coding Confidence',why:'Your teaching will improve each time — this kit accelerates that'},
+      {id:6,icon:'🤝',bg:'var(--red-l)',col:'var(--red)',title:'Inclusion and Safeguarding',why:'Non-negotiable for ongoing programmes — make sure this is completed'},
+      {id:4,icon:'📚',bg:'var(--grn-l)',col:'var(--grn-d)',title:'Materials Orientation',why:'Know the full library so you can choose the right activity for each session'}
+    ];
+  }
+
+  var label=n===1?'1 session':n+' sessions';
+  var html='<div class="card" style="border:1.5px solid var(--grn-d)">';
+  html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">';
+  html+='<div style="font-size:13px;font-weight:700;color:var(--grn-d)">Recommended for '+label+'</div>';
+  html+='<button onclick="resetFreq()" style="font-size:12px;color:var(--muted);background:none;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">Change</button>';
+  html+='</div>';
+  kits.forEach(function(kit){
+    html+='<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">';
+    html+='<div style="width:38px;height:38px;border-radius:10px;background:'+kit.bg+';display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">'+kit.icon+'</div>';
+    html+='<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">'+kit.title+'</div>';
+    html+='<div style="font-size:11.5px;color:var(--muted)">'+kit.why+'</div></div>';
+    html+='<button onclick="openKit('+kit.id+')" style="padding:6px 13px;background:'+kit.col+';color:white;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:DM Sans,sans-serif">Open</button>';
+    html+='</div>';
+  });
+  html+='</div>';
+  res.innerHTML=html; res.style.display='block';
+}
+
+function resetFreq(){
+  _freqChosen=null;
+  var res=document.getElementById('freq-result'); if(res){res.style.display='none';res.innerHTML='';}
+  var inp=document.getElementById('session-count-input'); if(inp) inp.value='';
+  var hint=document.getElementById('session-count-hint'); if(hint) hint.style.display='none';
+  track('Session count','Reset');
+}
+
+function pickFreq(freq){
+  _freqChosen=freq;
+  var data=_freqData[freq]; if(!data) return;
+  track('Frequency','Chosen: '+freq);
+  document.querySelectorAll('.freq-btn').forEach(function(b){
+    b.style.background='white'; b.style.color='var(--grn-d)'; b.style.borderColor='var(--grn-d)';
+  });
+  var freqOrder=['weekly','fortnightly','monthly','quarterly'];
+  var idx=freqOrder.indexOf(freq);
+  var btns=document.querySelectorAll('.freq-btn');
+  if(btns[idx]){btns[idx].style.background='var(--grn-d)';btns[idx].style.color='white';}
+  var chosen=document.getElementById('freq-chosen');
+  var chosenLabel=document.getElementById('freq-chosen-label');
+  if(chosen) chosen.style.display='flex';
+  if(chosenLabel) chosenLabel.textContent=data.label;
+  var res=document.getElementById('freq-result'); if(!res) return;
+  var col=data.col;
+  var html='<div class="card" style="border:1.5px solid '+col+'">';
+  html+='<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">';
+  html+='<div style="font-size:13px;font-weight:700;color:'+col+'">Recommended for '+data.label.toLowerCase()+' sessions</div>';
+  html+='<button onclick="resetFreq()" style="font-size:12px;color:var(--muted);background:none;border:none;cursor:pointer;font-family:DM Sans,sans-serif;">Change</button>';
+  html+='</div>';
+  data.kits.forEach(function(kit){
+    html+='<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">';
+    html+='<div style="width:38px;height:38px;border-radius:10px;background:'+kit.bg+';display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">'+kit.icon+'</div>';
+    html+='<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">'+kit.title+'</div>';
+    html+='<div style="font-size:11.5px;color:var(--muted)">'+kit.why+'</div></div>';
+    html+='<button onclick="openKit('+kit.id+')" style="padding:6px 13px;background:'+col+';color:white;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:DM Sans,sans-serif">Open</button>';
+    html+='</div>';
+  });
+  html+='</div>';
+  res.innerHTML=html; res.style.display='block';
+}
+
+function toggleFCItem(i,el){
+  var done=el.dataset.done==='1';
+  el.dataset.done=done?'':'1';
+  el.style.background=done?'white':_freqData[_freqChosen]&&_freqData[_freqChosen].col||'var(--grn-d)';
+  el.style.borderColor=done?'var(--border)':(_freqData[_freqChosen]&&_freqData[_freqChosen].col||'var(--grn-d)');
+  el.innerHTML=done?'':'&#10003;'; el.style.color='white';
+  var t=document.getElementById('fct'+i); if(t) t.style.textDecoration=done?'none':'line-through';
+}
+
+function resetFreq(){
+  _freqChosen=null;
+  var res=document.getElementById('freq-result'); if(res) res.style.display='none';
+  document.querySelectorAll('.freq-btn').forEach(function(b){b.style.background='white';b.style.color='var(--grn-d)';b.style.border='1.5px solid var(--grn-d)';});
+  track('Frequency','Reset');
+}
+
+// ── Calendar type ─────────────────────────────────────────────────────────────
+var _calType='session';
+function calSetType(btn,type){
+  _calType=type;
+  document.querySelectorAll('.cal-type-btn').forEach(function(b){b.style.background='white';b.style.color='var(--muted)';b.style.borderColor='var(--border)';});
+  btn.style.background='var(--grn-d)'; btn.style.color='white'; btn.style.borderColor='var(--grn-d)';
+  track('Calendar','Type: '+type);
+}
+
+
+
+// ── FAQ toggle ────────────────────────────────────────────────────────────────
+function toggleFaq(el){
+  var ans=el.querySelector('.faq-ans');
+  var arrow=el.querySelector('.faq-arrow');
+  if(!ans) return;
+  var open=ans.style.display==='block';
+  ans.style.display=open?'none':'block';
+  if(arrow) arrow.style.transform=open?'':'rotate(180deg)';
+  track('Support FAQ',el.querySelector('span').textContent.substring(0,40));
+}
+
+
+function openMentorModal(){
+  var b='<div style="margin-bottom:14px;background:var(--red-l);border-radius:10px;padding:14px 16px">';
+  b+='<div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:8px">What mentors help with:</div>';
+  b+='<div style="font-size:13px;color:var(--slm);line-height:1.8">&#10003; Planning your first sessions<br>&#10003; Choosing the right activities<br>&#10003; Managing a room of young people<br>&#10003; Staying motivated after early sessions</div>';
+  b+='</div>';
+  b+='<div style="font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:16px">In the full version this opens a short form to match you with an experienced Club Leader nearby. Informal — a call or message at a time that suits you both.</div>';
+  b+='<button onclick="closeModal()" class="btn-r" style="width:100%;padding:11px">Request a mentor &#8594;</button>';
+  openModal('Get matched with a mentor',b);
+}
+
+
+function openOfflineTipsModal(){
+  var b='<div style="display:flex;flex-direction:column;gap:10px">';
+  var tips=[
+    ['Before the session','Download all project pages to each device the day before. Test offline access by turning off wifi — if the page loads, you are set.'],
+    ['Use Scratch and Thonny offline','Both have free desktop apps that work with zero connectivity. Install them on club devices in advance.'],
+    ['Hotspot sharing','If one device has mobile data, use it as a wifi hotspot. Most smartphones support up to 10 connections.'],
+    ['Unplugged backups','Carry one unplugged activity as a backup — algorithm sorting cards, binary number games, or flowchart drawing work with just paper.'],
+    ['Save work locally','Remind young people to save their projects to the device, not the cloud, so nothing is lost if the session ends unexpectedly.'],
+    ['Printed worksheets','Download and print PDF versions of RPF projects from projects.raspberrypi.org before your session so young people can follow along without a screen if needed.']
+  ];
+  tips.forEach(function(t){
+    b+='<div style="padding:11px 13px;background:var(--bg);border-radius:9px;border-left:3px solid var(--amber)">';
+    b+='<div style="font-size:12.5px;font-weight:700;color:var(--amber);margin-bottom:4px">'+t[0]+'</div>';
+    b+='<div style="font-size:12.5px;color:var(--slm);line-height:1.55">'+t[1]+'</div>';
+    b+='</div>';
+  });
+  b+='</div>';
+  openModal('Tips for running offline sessions', b);
+}
+
+// ── Common Room ────────────────────────────────────────────────────────────────
+var _crTopic='Question';
+var _crLiked={};
+var _crPosts=[
+  {id:1,author:'Maria T.',loc:'Manchester, UK',avatar:'MT',col:'#C7053D',topic:'Question',time:'2h ago',
+   text:'Has anyone run Code Club with complete beginners aged 8-9? Which Scratch project worked best for the first session?',
+   likes:7,replies:[
+    {author:'James O.',avatar:'JO',col:'#115740',text:'Ghostbusters works brilliantly — they love the moving character and it introduces events naturally. About 45 mins.',time:'1h ago'},
+    {author:'Priya S.',avatar:'PS',col:'#D97706',text:'Scratch: Rock Band! They make sounds immediately and feel like they achieved something in the first 10 minutes.',time:'45m ago'}
+  ]},
+  {id:2,author:'David K.',loc:'Edinburgh, UK',avatar:'DK',col:'#2563EB',topic:'Tip',time:'5h ago',
+   text:'Tip for mixed skill levels: let faster learners add their own extras (new sounds, extra sprites) while you help beginners catch up. Keeps everyone busy.',
+   likes:14,replies:[
+    {author:'Rachel M.',avatar:'RM',col:'#7C3AED',text:'This is exactly what I do. Pairing a slightly more confident learner with a beginner also works well.',time:'3h ago'}
+  ]},
+  {id:3,author:'Aisha B.',loc:'Birmingham, UK',avatar:'AB',col:'#5E8A27',topic:'Experience',time:'1d ago',
+   text:'Just ran my first session! 8 young people, used Lost in Space. Three had never used a computer before. By the end they were all animating their own spacecraft.',
+   likes:23,replies:[
+    {author:'Tom W.',avatar:'TW',col:'#C7053D',text:'This is brilliant! That feeling after the first session is what keeps you going.',time:'20h ago'}
+  ]},
+  {id:4,author:'Yuki N.',loc:'Bristol, UK',avatar:'YN',col:'#0891B2',topic:'Resource',time:'2d ago',
+   text:'Sharing my session plan template for a 6-week Scratch beginner pathway. Includes timings, goals, and common learner questions at each stage. Happy to share.',
+   likes:31,replies:[
+    {author:'James O.',avatar:'JO',col:'#115740',text:'Yes please! This would save me so much planning time.',time:'2d ago'}
+  ]}
+];
+
+var _crClubs=[
+  {name:'Hackney Code Club',city:'London',country:'UK',lat:51.54,lng:-0.05,members:12,freq:'Weekly',leader:'Sarah J.'},
+  {name:'Islington Coders',city:'London',country:'UK',lat:51.54,lng:-0.11,members:8,freq:'Fortnightly',leader:'Mike T.'},
+  {name:'Camden Scratch Club',city:'London',country:'UK',lat:51.54,lng:-0.14,members:15,freq:'Weekly',leader:'Priya M.'},
+  {name:'Manchester Digital Club',city:'Manchester',country:'UK',lat:53.48,lng:-2.24,members:10,freq:'Weekly',leader:'James L.'},
+  {name:'Edinburgh Young Coders',city:'Edinburgh',country:'UK',lat:55.95,lng:-3.19,members:9,freq:'Monthly',leader:'David K.'},
+  {name:'São Paulo Code Club',city:'São Paulo',country:'Brazil',lat:-23.55,lng:-46.63,members:18,freq:'Weekly',leader:'Ana R.'},
+  {name:'Rio Code Club',city:'Rio de Janeiro',country:'Brazil',lat:-22.90,lng:-43.17,members:14,freq:'Fortnightly',leader:'Carlos M.'},
+  {name:'Mumbai Coders',city:'Mumbai',country:'India',lat:19.08,lng:72.88,members:20,freq:'Weekly',leader:'Priya S.'},
+  {name:'Delhi Code Club',city:'Delhi',country:'India',lat:28.61,lng:77.21,members:16,freq:'Weekly',leader:'Raj K.'},
+  {name:'New York Code Club',city:'New York',country:'USA',lat:40.71,lng:-74.01,members:22,freq:'Weekly',leader:'Emma S.'},
+  {name:'LA Coders',city:'Los Angeles',country:'USA',lat:34.05,lng:-118.24,members:11,freq:'Monthly',leader:'Tom W.'},
+  {name:'Berlin Code Club',city:'Berlin',country:'Germany',lat:52.52,lng:13.40,members:13,freq:'Fortnightly',leader:'Anna K.'},
+  {name:'Munich Coders',city:'Munich',country:'Germany',lat:48.14,lng:11.58,members:9,freq:'Monthly',leader:'Klaus B.'},
+  {name:'Paris Code Club',city:'Paris',country:'France',lat:48.86,lng:2.35,members:17,freq:'Weekly',leader:'Sophie L.'},
+  {name:'Tokyo Code Club',city:'Tokyo',country:'Japan',lat:35.69,lng:139.69,members:25,freq:'Weekly',leader:'Yuki N.'},
+  {name:'Sydney Coders',city:'Sydney',country:'Australia',lat:-33.87,lng:151.21,members:14,freq:'Fortnightly',leader:'Ben H.'},
+  {name:'Cape Town Code Club',city:'Cape Town',country:'South Africa',lat:-33.93,lng:18.42,members:11,freq:'Monthly',leader:'Zara M.'},
+  {name:'Nairobi Coders',city:'Nairobi',country:'Kenya',lat:-1.29,lng:36.82,members:16,freq:'Weekly',leader:'Amara N.'},
+];
+
+function crTab(tab, btn) {
+  document.querySelectorAll('.cr-pane').forEach(function(p){p.style.display='none';});
+  ['feed','post','map'].forEach(function(t){
+    var b=document.getElementById('cr-tab-'+t);
+    if(b){b.style.borderBottomColor='transparent';b.style.color='var(--muted)';b.style.fontWeight='600';}
+  });
+  var panel=document.getElementById('cr-'+tab); if(panel) panel.style.display='block';
+  if(btn){btn.style.borderBottomColor='var(--grn-d)';btn.style.color='var(--grn-d)';btn.style.fontWeight='700';}
+  track('Common Room','Tab: '+tab);
+  if(tab==='feed') renderCrFeed();
+  if(tab==='map') renderCrMap();
+}
+
+function renderCrFeed() {
+  var el=document.getElementById('cr-posts'); if(!el) return;
+  var tcol={Question:'var(--red)',Tip:'var(--amber)',Experience:'var(--grn-d)',Resource:'var(--blue)'};
+  var tbg={Question:'var(--red-l)',Tip:'var(--amber-l)',Experience:'var(--grn-l)',Resource:'var(--blue-l)'};
+  el.innerHTML=_crPosts.map(function(post){
+    var col=tcol[post.topic]||'var(--grn-d)'; var bg=tbg[post.topic]||'var(--grn-l)';
+    var liked=_crLiked[post.id];
+    var h='<div class="card" style="margin-bottom:14px">';
+    h+='<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">';
+    h+='<div style="width:36px;height:36px;border-radius:50%;background:'+post.col+';color:white;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0">'+post.avatar+'</div>';
+    h+='<div style="flex:1"><div style="font-size:13px;font-weight:700">'+post.author+'</div><div style="font-size:11.5px;color:var(--muted)">'+post.loc+' &middot; '+post.time+'</div></div>';
+    h+='<span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:99px;background:'+bg+';color:'+col+'">'+post.topic+'</span></div>';
+    h+='<div style="font-size:13px;color:var(--slm);line-height:1.6;margin-bottom:12px">'+post.text+'</div>';
+    h+='<div style="display:flex;align-items:center;gap:12px;padding-top:10px;border-top:1px solid var(--border)">';
+    h+='<button onclick="crLike('+post.id+')" style="display:flex;align-items:center;gap:5px;background:none;border:none;cursor:pointer;font-size:13px;font-family:DM Sans,sans-serif;color:'+(liked?'var(--red)':'var(--muted)')+'">&#9829; '+(post.likes+(liked?1:0))+'</button>';
+    h+='<button onclick="crToggleReplies('+post.id+')" style="background:none;border:none;cursor:pointer;font-size:13px;color:var(--muted);font-family:DM Sans,sans-serif">&#128172; '+post.replies.length+' '+(post.replies.length===1?'reply':'replies')+'</button>';
+    h+='<button onclick="crOpenReply('+post.id+')" style="margin-left:auto;padding:5px 14px;background:var(--grn-l);color:var(--grn-d);border:1.5px solid var(--grn);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">Reply</button>';
+    h+='</div>';
+    h+='<div id="replies-'+post.id+'" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--border)">';
+    post.replies.forEach(function(r){
+      h+='<div style="display:flex;gap:9px;margin-bottom:10px">';
+      h+='<div style="width:28px;height:28px;border-radius:50%;background:'+r.col+';color:white;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">'+r.avatar+'</div>';
+      h+='<div style="flex:1;background:var(--bg);border-radius:10px;padding:9px 12px"><div style="font-size:12px;font-weight:700;margin-bottom:3px">'+r.author+' <span style="font-weight:400;color:var(--muted)">'+r.time+'</span></div>';
+      h+='<div style="font-size:12.5px;color:var(--slm);line-height:1.5">'+r.text+'</div></div></div>';
+    });
+    h+='</div></div>';
+    return h;
+  }).join('');
+}
+
+function crLike(id){
+  if(_crLiked[id]) return;
+  _crLiked[id]=true; track('Common Room','Like '+id); renderCrFeed();
+}
+
+function crToggleReplies(id){
+  var el=document.getElementById('replies-'+id); if(!el) return;
+  el.style.display=el.style.display==='none'?'block':'none';
+}
+
+function crOpenReply(id){
+  var post=_crPosts.find(function(p){return p.id===id;}); if(!post) return;
+  openModal('Reply to '+post.author,
+    '<div style="background:var(--bg);border-radius:10px;padding:12px;margin-bottom:14px;font-size:13px;color:var(--slm);line-height:1.5;font-style:italic">"'+post.text.slice(0,110)+(post.text.length>110?'...':'')+'"</div>'+
+    '<textarea id="reply-text" rows="3" placeholder="Write your reply..." style="width:100%;border:1.5px solid var(--border);border-radius:9px;padding:9px 12px;font-size:13px;font-family:DM Sans,sans-serif;margin-bottom:12px;resize:none;box-sizing:border-box"></textarea>'+
+    '<button onclick="crSubmitReply('+id+')" class="btn-r" style="width:100%;padding:10px">Post reply</button>'
+  );
+}
+
+function crSubmitReply(id){
+  var t=document.getElementById('reply-text'); if(!t||!t.value.trim()) return;
+  var post=_crPosts.find(function(p){return p.id===id;}); if(!post) return;
+  post.replies.push({author:'Alex S. (you)',avatar:'AS',col:'var(--grn-d)',text:t.value.trim(),time:'just now'});
+  track('Common Room','Reply posted');
+  closeModal(); renderCrFeed();
+  setTimeout(function(){var el=document.getElementById('replies-'+id);if(el)el.style.display='block';},150);
+}
+
+function crPickTopic(btn,topic){
+  _crTopic=topic;
+  var tcol={Question:'var(--red)',Tip:'var(--amber)',Experience:'var(--grn-d)',Resource:'var(--blue)'};
+  var tbg={Question:'var(--red-l)',Tip:'var(--amber-l)',Experience:'var(--grn-l)',Resource:'var(--blue-l)'};
+  document.querySelectorAll('.cr-topic-btn').forEach(function(b){b.style.background='white';b.style.color='var(--muted)';b.style.borderColor='var(--border)';});
+  btn.style.background=tbg[topic]||'var(--grn-l)';btn.style.color=tcol[topic]||'var(--grn-d)';btn.style.borderColor=tcol[topic]||'var(--grn-d)';
+}
+
+function crSubmitPost(){
+  var t=document.getElementById('cr-text'); if(!t||!t.value.trim()){alert('Please write something first');return;}
+  _crPosts.unshift({id:_crPosts.length+1,author:'Alex S. (you)',loc:'Your club',avatar:'AS',col:'var(--grn-d)',topic:_crTopic,time:'just now',text:t.value.trim(),likes:0,replies:[]});
+  t.value=''; track('Common Room','Post: '+_crTopic);
+  crTab('feed',document.getElementById('cr-tab-feed'));
+}
+
+// ── Map ──────────────────────────────────────────────────────────────────────
+function renderCrMap(){
+  var el=document.getElementById('cr-map-svg'); if(!el) return;
+  // Simple SVG world map with club dots
+  var w=700,h=360;
+  // Lat/lng to x/y (simple equirectangular)
+  function toX(lng){return ((lng+180)/360)*w;}
+  function toY(lat){return ((90-lat)/180)*h;}
+
+  var svg='<svg viewBox="0 0 '+w+' '+h+'" xmlns="http://www.w3.org/2000/svg" style="width:100%;height:auto;display:block">';
+  svg+='<rect width="'+w+'" height="'+h+'" fill="#DBEAFE"/>';
+  // Simple continent shapes (approximate polygons)
+  // North America
+  svg+='<polygon points="60,60 180,55 200,80 220,100 200,160 160,200 100,210 70,180 50,130 40,90" fill="#BBF7D0" stroke="#86EFAC" stroke-width="1"/>';
+  // South America
+  svg+='<polygon points="140,220 200,215 230,240 240,300 210,340 170,345 140,310 130,270 125,240" fill="#BBF7D0" stroke="#86EFAC" stroke-width="1"/>';
+  // Europe
+  svg+='<polygon points="310,55 380,50 400,70 390,100 360,110 330,105 310,90 300,70" fill="#BBF7D0" stroke="#86EFAC" stroke-width="1"/>';
+  // Africa
+  svg+='<polygon points="310,120 380,115 410,140 420,200 400,270 370,300 330,295 300,250 290,190 295,145" fill="#BBF7D0" stroke="#86EFAC" stroke-width="1"/>';
+  // Asia
+  svg+='<polygon points="400,50 560,45 590,70 580,120 550,160 490,170 440,150 410,130 390,100 390,70" fill="#BBF7D0" stroke="#86EFAC" stroke-width="1"/>';
+  // Oceania
+  svg+='<polygon points="540,240 610,235 640,255 635,290 600,300 555,285 535,265" fill="#BBF7D0" stroke="#86EFAC" stroke-width="1"/>';
+
+  // Club dots
+  _crClubs.forEach(function(club){
+    var x=toX(club.lng); var y=toY(club.lat);
+    svg+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="6" fill="#115740" opacity="0.85" stroke="white" stroke-width="1.5">';
+    svg+='<title>'+club.name+' ('+club.city+', '+club.country+')</title>';
+    svg+='</circle>';
+    svg+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="10" fill="transparent" stroke="none" style="cursor:pointer" onclick="crShowClub(\''+club.name.replace(/'/g,'')+'\')">';
+    svg+='<title>'+club.name+'</title></circle>';
+  });
+
+  // Legend
+  svg+='<circle cx="20" cy="'+( h-20)+'" r="6" fill="#115740" stroke="white" stroke-width="1.5"/>';
+  svg+='<text x="32" y="'+(h-15)+'" font-family="sans-serif" font-size="11" fill="#374151">Active club</text>';
+  svg+='</svg>';
+  el.innerHTML=svg;
+}
+
+function crShowClub(name){
+  var club=_crClubs.find(function(c){return c.name===name;}); if(!club) return;
+  openModal(club.name,
+    '<div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">'+
+    '<div style="font-size:28px">&#128205;</div>'+
+    '<div><div style="font-size:15px;font-weight:700">'+club.name+'</div>'+
+    '<div style="font-size:13px;color:var(--muted)">'+club.city+', '+club.country+'</div></div></div>'+
+    '<div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:8px"><span style="font-size:13px;color:var(--muted)">Members</span><span style="font-size:13px;font-weight:600">'+club.members+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:8px"><span style="font-size:13px;color:var(--muted)">Frequency</span><span style="font-size:13px;font-weight:600">'+club.freq+'</span></div>'+
+    '<div style="display:flex;justify-content:space-between;padding:8px 12px;background:var(--bg);border-radius:8px"><span style="font-size:13px;color:var(--muted)">Leader</span><span style="font-size:13px;font-weight:600">'+club.leader+'</span></div></div>'+
+    '<button onclick="closeModal();track(\'Common Room\',\'Connect\')" class="btn-r" style="width:100%;padding:10px">Connect with this leader</button>'
+  );
+  track('Common Room','Club clicked: '+club.name);
+}
+
+function crDoSearch(){
+  var inp=document.getElementById('cr-search-input'); if(!inp) return;
+  crQuickSearch(inp.value.trim());
+}
+
+function crQuickSearch(query){
+  if(!query) return;
+  var inp=document.getElementById('cr-search-input'); if(inp) inp.value=query;
+  var q=query.toLowerCase();
+  var results=_crClubs.filter(function(c){
+    return c.city.toLowerCase().includes(q)||c.country.toLowerCase().includes(q)||c.name.toLowerCase().includes(q);
+  });
+  track('Common Room','Search: '+query);
+  var res=document.getElementById('cr-results');
+  var list=document.getElementById('cr-results-list');
+  var title=document.getElementById('cr-results-title');
+  if(!res||!list) return;
+  if(title) title.textContent=results.length+' club'+(results.length===1?'':'s')+' found near "'+query+'"';
+  if(!results.length){
+    list.innerHTML='<div style="font-size:13px;color:var(--muted);padding:12px 0;text-align:center">No clubs found for "'+query+'". Try a different city or country.</div>';
+  } else {
+    list.innerHTML=results.map(function(club){
+      return '<div style="display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">'+
+        '<div style="width:38px;height:38px;border-radius:10px;background:var(--grn-l);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">&#128205;</div>'+
+        '<div style="flex:1"><div style="font-size:13px;font-weight:700">'+club.name+'</div>'+
+        '<div style="font-size:12px;color:var(--muted)">'+club.city+', '+club.country+' &middot; '+club.freq+' &middot; '+club.members+' members</div></div>'+
+        '<button onclick="crShowClub(\''+club.name.replace(/'/g,'')+'\');track(\'Common Room\',\'Result clicked\')" style="padding:6px 13px;background:var(--grn-d);color:white;border:none;border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:DM Sans,sans-serif">View</button>'+
+      '</div>';
+    }).join('');
+  }
+  res.style.display='block';
+}
+
+// Init feed when Common Room screen loads
+function initCommonRoom(){
+  renderCrFeed();
+  renderCrMap();
+}
+
+
+// ── Init ───────────────────────────────────────────────────────────────────────
+buildNav();
+detectUser();
+buildTimeline();
+</script>
+
+<!-- ── SUPPORT BOT ─────────────────────────────────────────── -->
+<button class="bot-fab" id="bot-fab" onclick="toggleBot()">
+  💬<span class="bot-live-dot bot-on" id="bot-dot"></span>
+</button>
+<div class="bot-panel" id="bot-panel">
+  <div class="bot-hdr">
+    <div style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🤝</div>
+    <div style="flex:1;min-width:0">
+      <div style="font-size:13px;font-weight:700;color:white">Code Club Support</div>
+      <div style="font-size:11px;color:rgba(255,255,255,.75)" id="bot-status">● Live now — replies in minutes</div>
+    </div>
+    <button onclick="toggleBot()" style="background:none;border:none;color:white;font-size:18px;cursor:pointer;flex-shrink:0">✕</button>
+  </div>
+  <div class="bot-msgs" id="bot-msgs">
+    <div class="bm-i">Hi Alex! I am here to help you get started. What do you need today?</div>
+    <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:4px">
+      <button onclick="botQ('First session help')" style="padding:4px 10px;background:white;border:1.5px solid var(--grn);border-radius:14px;font-size:11px;font-weight:600;color:#115740;cursor:pointer;font-family:DM Sans,sans-serif">First session</button>
+      <button onclick="botQ('Technical issue')" style="padding:4px 10px;background:white;border:1.5px solid var(--grn);border-radius:14px;font-size:11px;font-weight:600;color:#115740;cursor:pointer;font-family:DM Sans,sans-serif">Tech issue</button>
+      <button onclick="botQ('Leave a message')" style="padding:4px 10px;background:white;border:1.5px solid var(--grn);border-radius:14px;font-size:11px;font-weight:600;color:#115740;cursor:pointer;font-family:DM Sans,sans-serif">Leave message</button>
+    </div>
+  </div>
+  <div class="bot-inp-row">
+    <input id="bot-in" placeholder="Type a message..." onkeydown="if(event.key==='Enter')botSend()">
+    <button onclick="botSend()">Send</button>
+  </div>
+</div>
+
+<!-- ── CALENDAR SCREEN ─────────────────────────────────────── -->
+<div id="s-calendar" class="screen">
+  <div class="main" style="flex:1">
+    <div style="height:56px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:14px;position:sticky;top:0;z-index:10;flex-shrink:0">
+      <button onclick="goTo('dashboard');track('Calendar','Back')" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:12.5px;color:var(--slm);cursor:pointer;font-family:'DM Sans',sans-serif">&#8592; Back to Home</button>
+      <span style="font-size:14px;font-weight:600;color:var(--slate)">Session Calendar</span>
+      <div style="margin-left:auto;display:flex;align-items:center;gap:14px">
+        <select class="lang-sel" onchange="setLang(this.value)"><option value="en">🇬🇧 English</option><option value="fr">🇫🇷 Français</option><option value="de">🇩🇪 Deutsch</option><option value="es">🇪🇸 Español</option></select>
+        <div class="av">AS</div>
+      </div>
+    </div>
+    <div class="content">
+
+      <div style="font-family:'DM Serif Display',serif;font-size:22px;margin-bottom:6px">Session Calendar</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Plan your sessions and track your club schedule.</div>
+      <div style="display:grid;grid-template-columns:1fr 320px;gap:20px;align-items:start">
+        <div>
+          <div class="card" style="margin-bottom:16px">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+              <button onclick="calPrev()" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 14px;cursor:pointer;font-size:15px">‹</button>
+              <div style="font-size:15px;font-weight:700" id="cal-lbl">June 2026</div>
+              <button onclick="calNext()" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 14px;cursor:pointer;font-size:15px">›</button>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin-bottom:6px">
+              <div style="text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px">M</div><div style="text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px">T</div><div style="text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px">W</div><div style="text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px">T</div><div style="text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px">F</div><div style="text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px">S</div><div style="text-align:center;font-size:11px;font-weight:700;color:var(--muted);padding:4px">S</div>
+            </div>
+            <div id="cal-grid" style="display:grid;grid-template-columns:repeat(7,1fr);gap:2px"></div>
+          </div>
+          <div class="card">
+            <div style="font-size:14px;font-weight:700;margin-bottom:14px">Schedule a session</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px">
+              <div><div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">Date</div><input id="cal-date" type="date" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:DM Sans,sans-serif"></div>
+              <div><div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">Time</div><input id="cal-time" type="time" value="15:30" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:DM Sans,sans-serif"></div>
+            </div>
+            <div style="margin-bottom:12px">
+              <div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">Event type</div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px" id="cal-type-btns">
+                <button onclick="calSetType(this,'session')" class="cal-type-btn active" style="padding:5px 12px;background:var(--grn-d);color:white;border:1.5px solid var(--grn-d);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">&#128100; Session</button>
+                <button onclick="calSetType(this,'prep')" class="cal-type-btn" style="padding:5px 12px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">&#128203; Prep time</button>
+                <button onclick="calSetType(this,'training')" class="cal-type-btn" style="padding:5px 12px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">&#127891; Training</button>
+                <button onclick="calSetType(this,'review')" class="cal-type-btn" style="padding:5px 12px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">&#128202; Review</button>
+                <button onclick="calSetType(this,'other')" class="cal-type-btn" style="padding:5px 12px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:7px;font-size:12px;font-weight:600;cursor:pointer;font-family:DM Sans,sans-serif">&#128203; Other</button>
+              </div>
+            </div>
+            <div style="margin-bottom:12px"><div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">Title (optional)</div><input id="cal-title" type="text" placeholder="e.g. First Code Club session" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:DM Sans,sans-serif"></div>
+            <div style="margin-bottom:16px"><div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">Repeat</div>
+              <select id="cal-rep" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:DM Sans,sans-serif;background:white">
+                <option value="none">No repeat</option><option value="weekly">Every week</option><option value="fortnightly">Every two weeks</option><option value="monthly">Monthly</option>
+              </select>
+            </div>
+            <div style="margin-bottom:12px"><div style="font-size:11px;font-weight:600;color:var(--muted);margin-bottom:4px">Notes (optional)</div><textarea id="cal-notes" placeholder="Any notes for this event..." rows="2" style="width:100%;border:1px solid var(--border);border-radius:8px;padding:8px 11px;font-size:13px;font-family:DM Sans,sans-serif;resize:vertical"></textarea></div>
+            <button onclick="calAdd()" class="btn-r" style="width:100%;padding:10px">Add to calendar</button>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="margin-bottom:14px"><div style="font-size:14px;font-weight:700;margin-bottom:12px">Upcoming sessions</div><div id="cal-upcoming"></div></div>
+          <div class="card" style="background:var(--grn-l);border:1.5px solid var(--grn)"><div style="font-size:13px;font-weight:700;color:var(--grn-d);margin-bottom:6px">Tip</div><div style="font-size:12.5px;color:var(--slm);line-height:1.6">Add your sessions here and we will send a reminder 24 hours before with a suggested activity to run.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<!-- ── SUPPORT ── -->
+<div id="s-support" class="screen">
+  <div class="main" style="flex:1">
+    <!-- Topbar with back button, no sidebar -->
+    <div style="height:56px;background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:14px;position:sticky;top:0;z-index:10;flex-shrink:0">
+      <button onclick="goTo('dashboard');track('Support','Back')" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:12.5px;color:var(--slm);cursor:pointer;font-family:'DM Sans',sans-serif">&#8592; Back</button>
+      <span style="font-size:14px;font-weight:600;color:var(--slate)">Support</span>
+    </div>
+    <div class="content" style="max-width:600px">
+
+      <!-- Email -->
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:40px;height:40px;border-radius:10px;background:var(--grn-l);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">&#128231;</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:700;margin-bottom:2px">Email the team</div>
+            <div style="font-size:12px;color:var(--muted)">Mon–Fri, 9am–5pm UK. Usually replies within 1 working day.</div>
+          </div>
+          <a href="mailto:hello@codeclub.org" onclick="track('Support','Email')" style="padding:8px 16px;background:var(--grn-d);color:white;border:none;border-radius:8px;font-size:12.5px;font-weight:600;text-decoration:none;white-space:nowrap;font-family:'DM Sans',sans-serif">hello@codeclub.org</a>
+        </div>
+      </div>
+
+      <!-- Mentor -->
+      <div class="card" style="margin-bottom:14px">
+        <div style="display:flex;align-items:center;gap:14px">
+          <div style="width:40px;height:40px;border-radius:10px;background:var(--red-l);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">&#129306;</div>
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:700;margin-bottom:2px">Get matched with a mentor</div>
+            <div style="font-size:12px;color:var(--muted)">An experienced Club Leader who has been where you are. Informal — a call or message exchange.</div>
+          </div>
+          <button onclick="openMentorModal();track('Support','Mentor')" style="padding:8px 16px;background:var(--red);color:white;border:none;border-radius:8px;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:'DM Sans',sans-serif">Request</button>
+        </div>
+      </div>
+
+      <!-- FAQ -->
+      <div class="card">
+        <div style="font-size:14px;font-weight:700;margin-bottom:4px">Common questions</div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:14px">Click any question to expand the answer.</div>
+
+        <div onclick="toggleFaq(this)" style="padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:13px;font-weight:600">What if I have no coding experience?</span>
+            <span class="faq-arrow" style="font-size:11px;color:var(--muted);flex-shrink:0;transition:transform .2s">&#9660;</span>
+          </div>
+          <div class="faq-ans" style="display:none;font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:8px">You do not need coding experience to run Code Club. Activities are designed so you and the young people learn together. The Getting Ready to Teach kit covers everything before your first session.</div>
+        </div>
+
+        <div onclick="toggleFaq(this)" style="padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:13px;font-weight:600">What equipment do I need?</span>
+            <span class="faq-arrow" style="font-size:11px;color:var(--muted);flex-shrink:0;transition:transform .2s">&#9660;</span>
+          </div>
+          <div class="faq-ans" style="display:none;font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:8px">One device per participant with a browser and internet. Tablets, laptops, and desktops all work. The Materials Orientation kit covers setup for different activity types.</div>
+        </div>
+
+        <div onclick="toggleFaq(this)" style="padding:12px 0;border-bottom:1px solid var(--border);cursor:pointer">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:13px;font-weight:600">What if a session does not go well?</span>
+            <span class="faq-arrow" style="font-size:11px;color:var(--muted);flex-shrink:0;transition:transform .2s">&#9660;</span>
+          </div>
+          <div class="faq-ans" style="display:none;font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:8px">Every leader has sessions that do not go as planned — it is normal. Your Day 7 and Day 30 check-ins help you reflect and adjust. The support team is also available via email or the chat button.</div>
+        </div>
+
+        <div onclick="toggleFaq(this)" style="padding:12px 0;cursor:pointer">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+            <span style="font-size:13px;font-weight:600">How do I find activities for different skill levels?</span>
+            <span class="faq-arrow" style="font-size:11px;color:var(--muted);flex-shrink:0;transition:transform .2s">&#9660;</span>
+          </div>
+          <div class="faq-ans" style="display:none;font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:8px">Teaching materials are organised by type and level. Scratch for beginners, Python for those ready to progress, web for confident learners. The structured pathways give you a ready-made 6-session curriculum.</div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── COMMON ROOM ── -->
+<div id="s-common" class="screen">
+  <div class="main" style="flex:1">
+    <div class="topbar" id="tb-common"></div>
+    <div class="content">
+
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:16px">
+        <button onclick="goTo('dashboard');track('Common Room','Back')" style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:12.5px;color:var(--slm);cursor:pointer;font-family:'DM Sans',sans-serif">&#8592; Back</button>
+        <div style="font-family:'DM Serif Display',serif;font-size:22px">Common Room</div>
+      </div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:20px">Connect with Code Club Leaders around the world.</div>
+
+      <!-- Tabs -->
+      <div style="display:flex;border-bottom:2px solid var(--border);margin-bottom:20px">
+        <button onclick="crTab('feed',this)" id="cr-tab-feed" style="padding:9px 20px;background:none;border:none;border-bottom:3px solid var(--grn-d);margin-bottom:-2px;font-size:13px;font-weight:700;color:var(--grn-d);cursor:pointer;font-family:'DM Sans',sans-serif">&#128172; Feed</button>
+        <button onclick="crTab('post',this)" id="cr-tab-post" style="padding:9px 20px;background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif">&#9998; Post</button>
+        <button onclick="crTab('map',this)" id="cr-tab-map" style="padding:9px 20px;background:none;border:none;border-bottom:3px solid transparent;margin-bottom:-2px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;font-family:'DM Sans',sans-serif">&#128205; Find clubs</button>
+      </div>
+
+      <!-- Feed -->
+      <div id="cr-feed" class="cr-pane">
+        <div id="cr-posts"></div>
+      </div>
+
+      <!-- Post -->
+      <div id="cr-post" class="cr-pane" style="display:none">
+        <div class="card">
+          <div style="font-size:14px;font-weight:700;margin-bottom:14px">Share with the community</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px" id="cr-topic-btns">
+            <button onclick="crPickTopic(this,'Question')" class="cr-topic-btn active-topic" style="padding:5px 13px;background:var(--red-l);color:var(--red);border:1.5px solid var(--red);border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">&#10067; Question</button>
+            <button onclick="crPickTopic(this,'Tip')" class="cr-topic-btn" style="padding:5px 13px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">&#128161; Tip</button>
+            <button onclick="crPickTopic(this,'Experience')" class="cr-topic-btn" style="padding:5px 13px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">&#127942; Experience</button>
+            <button onclick="crPickTopic(this,'Resource')" class="cr-topic-btn" style="padding:5px 13px;background:white;color:var(--muted);border:1.5px solid var(--border);border-radius:99px;font-size:12px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">&#128218; Resource</button>
+          </div>
+          <textarea id="cr-text" rows="4" placeholder="e.g. What Scratch project works best for a first session with 8-year-olds?" style="width:100%;border:1.5px solid var(--border);border-radius:10px;padding:10px 13px;font-size:13px;font-family:'DM Sans',sans-serif;resize:vertical;margin-bottom:12px;line-height:1.5;box-sizing:border-box"></textarea>
+          <button onclick="crSubmitPost()" class="btn-r" style="width:100%;padding:10px">Post to Common Room</button>
+        </div>
+      </div>
+
+      <!-- Map / Find clubs -->
+      <div id="cr-map" class="cr-pane" style="display:none">
+        <!-- Search bar -->
+        <div class="card" style="margin-bottom:16px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:10px">Search for clubs</div>
+          <div style="display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+            <input id="cr-search-input" type="text" placeholder="City or country, e.g. London or Brazil" style="flex:1;min-width:180px;border:1.5px solid var(--border);border-radius:8px;padding:8px 12px;font-size:13px;font-family:'DM Sans',sans-serif">
+            <button onclick="crDoSearch()" style="padding:8px 18px;background:var(--grn-d);color:white;border:none;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif">Search</button>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            <span style="font-size:12px;color:var(--muted)">Quick:</span>
+            <button onclick="crQuickSearch('London')" style="padding:3px 11px;background:var(--bg);border:1px solid var(--border);border-radius:99px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">London</button>
+            <button onclick="crQuickSearch('Manchester')" style="padding:3px 11px;background:var(--bg);border:1px solid var(--border);border-radius:99px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">Manchester</button>
+            <button onclick="crQuickSearch('Brazil')" style="padding:3px 11px;background:var(--bg);border:1px solid var(--border);border-radius:99px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">Brazil</button>
+            <button onclick="crQuickSearch('India')" style="padding:3px 11px;background:var(--bg);border:1px solid var(--border);border-radius:99px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">India</button>
+            <button onclick="crQuickSearch('USA')" style="padding:3px 11px;background:var(--bg);border:1px solid var(--border);border-radius:99px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">USA</button>
+            <button onclick="crQuickSearch('Germany')" style="padding:3px 11px;background:var(--bg);border:1px solid var(--border);border-radius:99px;font-size:12px;cursor:pointer;font-family:'DM Sans',sans-serif">Germany</button>
+          </div>
+        </div>
+
+        <!-- SVG world map with club dots -->
+        <div class="card" style="margin-bottom:16px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:2px">Clubs worldwide</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:12px">7,494 clubs across 102 countries. Each dot represents an active club.</div>
+          <div id="cr-map-svg" style="border-radius:10px;overflow:hidden;background:#EEF7E1"></div>
+        </div>
+
+        <!-- Results list -->
+        <div id="cr-results" style="display:none">
+          <div class="card">
+            <div style="font-size:13px;font-weight:700;margin-bottom:12px" id="cr-results-title">Results</div>
+            <div id="cr-results-list"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>
